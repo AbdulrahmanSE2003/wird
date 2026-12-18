@@ -55,7 +55,12 @@ function ThemeHotkey() {
         return
       }
 
-      setTheme(resolvedTheme === "dark" ? "light" : "dark")
+      const next = resolvedTheme === "dark" ? "light" : "dark"
+      if ("startViewTransition" in document) {
+        document.startViewTransition(() => setTheme(next))
+      } else {
+        setTheme(next)
+      }
     }
 
     window.addEventListener("keydown", onKeyDown)

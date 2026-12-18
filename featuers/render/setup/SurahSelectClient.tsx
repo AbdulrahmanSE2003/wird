@@ -1,0 +1,88 @@
+// SurahSelectClient.tsx
+"use client"
+
+import { useCallback, useMemo } from "react"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { BookOpen } from "lucide-react"
+import { Label } from "@/components/ui/label"
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { EmptyState } from "@/components/shared/EmptyState"
+import type { Chapter, ChapterWithAudio } from "@/lib/api/types"
+
+type SurahSelectClientProps = {
+  chapters: Array<Chapter | ChapterWithAudio>
+  selectedChapterId?: string
+}
+
+export function SurahSelectClient({
+  chapters,
+  selectedChapterId,
+}: SurahSelectClientProps) {
+  const searchParams = useSearchParams()
+  const pathname = usePathname()
+  const router = useRouter()
+
+  const items = useMemo(
+    () =>
+      chapters.map((chapter) => ({
+        value: String(chapter.chapterNumber),
+        label: `${chapter.chapterNumber}. ${chapter.nameArabic}`,
+        versesCount: chapter.versesCount,
+      })),
+    [chapters]
+  )
+
+  const currentValue = useMemo(() => {
+    const raw = selectedChapterId ?? searchParams.get("chapterId")
+    if (!raw) return undefined
+    return items.some((item) => item.value === raw) ? raw : undefined
+  }, [items, searchParams, selectedChapterId])
+
+  const handleSelect = useCallback(
+    (value: string) => {
+      const params = new URLSearchParams(searchParams.toString())
+      params.set("chapterId", value)
+      router.push(`${pathname}?${params.toString()}`)
+    },
+    [pathname, router, searchParams]
+  )
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Label htmlFor="surah-select">السورة</Label>
+      <Select value={currentValue} onValueChange={handleSelect}>
+        <SelectTrigger id="surah-select" className="w-full">
+          <SelectValue placeholder="اختر اسم السورة..." />
+        </SelectTrigger>
+        <SelectContent alignOffset={32} className="h-88 w-full max-w-88">
+          <SelectGroup>
+            {items.length ? (
+              items.map((item) => (
+                <SelectItem key={item.value} value={item.value}>
+                  <div className="flex w-full items-center justify-between gap-3">
+                    <span>{item.label}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {item.versesCount} آية
+                    </span>
+                  </div>
+                </SelectItem>
+              ))
+            ) : (
+              <EmptyState
+                icon={<BookOpen className="h-4 w-4" aria-hidden="true" />}
+                title="لا توجد سور متاحة حالياً"
+              />
+            )}
+          </SelectGroup>
+        </SelectContent>
+      </Select>
+    </div>
+  )
+}
