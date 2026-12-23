@@ -8,6 +8,18 @@ importers:
 
   .:
     dependencies:
+      '@ffmpeg/core':
+        specifier: ^0.13.0
+        version: 0.13.0
+      '@ffmpeg/ffmpeg':
+        specifier: ^0.13.0
+        version: 0.13.0(@ffmpeg/core@0.13.0)
+      '@fontsource/amiri':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/amiri-quran':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@neondatabase/serverless':
         specifier: ^1.2.2
         version: 1.2.2
@@ -44,9 +56,15 @@ importers:
       shadcn:
         specifier: ^4.24.1
         version: 4.24.1
+      sonner:
+        specifier: ^2.0.8
+        version: 2.0.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       tw-animate-css:
         specifier: ^1.5.0
         version: 1.5.0
+      zustand:
+        specifier: ^5.1.0
+        version: 5.1.0(@types/react@19.3.4)(react@19.3.1)
     devDependencies:
       '@tailwindcss/postcss':
         specifier: ^4
@@ -269,6 +287,23 @@ packages:
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
 
+  '@ffmpeg/core@0.13.0':
+    resolution: {integrity: sha512-X1UxYeEXkfL26KLzw6sRw/fOq42rtNDHGyue1sX8gOTGVe5QHTaEgvD7Tu/fgQdoCqONrVHLaV2DZeK8xGJdPQ==}
+    engines: {node: '>=22'}
+
+  '@ffmpeg/ffmpeg@0.13.0':
+    resolution: {integrity: sha512-u/Oni6b2l3MuG11V+ymCrnqfNNyX3XdL5zL3E0/NkrE4wMINiiRipwDp8OroNmI4GqXnATX0gGpTNd0k+/ZcEw==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      '@ffmpeg/core': ^0.13.0
+    peerDependenciesMeta:
+      '@ffmpeg/core':
+        optional: true
+
+  '@ffmpeg/types@0.13.0':
+    resolution: {integrity: sha512-gPZQ3ZOEjyhHuV7LSl80rKYXWaYUtAEVDitUjbpZfkBuLRHN/kciNJK9istk7OsloZYEUxmk30gRir9X5sVBTQ==}
+    engines: {node: '>=22'}
+
   '@floating-ui/core@1.8.0':
     resolution: {integrity: sha512-0CIZ5itps/8x7BG8dEIhs53BvCUH2PCoogtakwRTut+Arm58sJooJ0AuZhLw2HJYIR5cMLNPBSS728sPho2khQ==}
 
@@ -283,6 +318,12 @@ packages:
 
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
+
+  '@fontsource/amiri-quran@5.3.1':
+    resolution: {integrity: sha512-BxhTsQ1wxULIwkAxC4wNXV3jTrn5nCaB7NSKEDC/LE+YuSGlXtlqPRRgpfNPx0Vfc2rWQFeyXZayzJUR/pX06A==}
+
+  '@fontsource/amiri@5.3.1':
+    resolution: {integrity: sha512-WJyNWpCMseN5D6Mazjw+4uomW6pf5dceZ4s+O8Rgpx1a1wrUxphOltmY9PYvuQWULWPKu5bswfmcX+vD5uRKVQ==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -3442,6 +3483,16 @@ packages:
     resolution: {integrity: sha512-2H/uQ7+SNP0hK16RorTak0mWrFoqo4AnAVGSUl2dT07obgWdWt9grml+VDl1LklgUOPWM4Abo0u86Cvp8vFjYw==}
     engines: {node: '>= 10.0.0', npm: '>= 3.0.0'}
 
+  sonner@2.0.8:
+    resolution: {integrity: sha512-UM/ByIoFra8yzV75n1o0Puu0bw5U/9UNnDacrJNspekBewIfsQ3D6ez1nvlWpt7aTsO6rujQtifBpycwIivqlg==}
+    peerDependencies:
+      '@types/react': ^18.0.0 || ^19.0.0
+      react: ^18.0.0 || ^19.0.0 || ^19.0.0-rc
+      react-dom: ^18.0.0 || ^19.0.0 || ^19.0.0-rc
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
   source-map-js@1.3.0:
     resolution: {integrity: sha512-pdUVfIWcK0kCgK831ibqkZDcL7I9zljjOu0TQFnA+fiQ6y1CYqYB7RkTOHHO45FGMg5P/Mvk/+4ToQ7gAYAL5Q==}
     engines: {node: '>=6.0.0'}
@@ -3827,6 +3878,24 @@ packages:
   zod@4.6.7:
     resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
 
+  zustand@5.1.0:
+    resolution: {integrity: sha512-ciJZlP48M1PTQbVQq81CGVFxHTLpZNrFjKqwjtCU34AWuXTZT/jrF3p9+fI84Cf1eSCMLapxqBy/SNTfwOBuqA==}
+    engines: {node: '>=12.20.0'}
+    peerDependencies:
+      '@types/react': '>=18.0.0'
+      immer: '>=9.0.6'
+      react: '>=18.0.0'
+      use-sync-external-store: '>=1.2.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+      immer:
+        optional: true
+      react:
+        optional: true
+      use-sync-external-store:
+        optional: true
+
 snapshots:
 
   '@alloc/quick-lru@5.3.0': {}
@@ -4091,6 +4160,16 @@ snapshots:
       '@eslint/core': 1.2.1
       levn: 0.4.1
 
+  '@ffmpeg/core@0.13.0': {}
+
+  '@ffmpeg/ffmpeg@0.13.0(@ffmpeg/core@0.13.0)':
+    dependencies:
+      '@ffmpeg/types': 0.13.0
+    optionalDependencies:
+      '@ffmpeg/core': 0.13.0
+
+  '@ffmpeg/types@0.13.0': {}
+
   '@floating-ui/core@1.8.0':
     dependencies:
       '@floating-ui/utils': 0.2.12
@@ -4107,6 +4186,10 @@ snapshots:
       react-dom: 19.3.1(react@19.3.1)
 
   '@floating-ui/utils@0.2.12': {}
+
+  '@fontsource/amiri-quran@5.3.1': {}
+
+  '@fontsource/amiri@5.3.1': {}
 
   '@humanfs/core@0.19.2':
     dependencies:
@@ -7339,6 +7422,13 @@ snapshots:
       ip-address: 10.7.7
       smart-buffer: 4.2.0
 
+  sonner@2.0.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
+    dependencies:
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
+    optionalDependencies:
+      '@types/react': 19.3.4
+
   source-map-js@1.3.0: {}
 
   source-map@0.6.1: {}
@@ -7718,3 +7808,8 @@ snapshots:
       zod: 4.6.7
 
   zod@4.6.7: {}
+
+  zustand@5.1.0(@types/react@19.3.4)(react@19.3.1):
+    optionalDependencies:
+      '@types/react': 19.3.4
+      react: 19.3.1

@@ -56,7 +56,7 @@ export default function AboutPage() {
               المعالجة والتصدير على جهازك
             </h2>
             <p className="text-[14px] leading-[22px] text-pretty text-on-surface-variant">
-              تتم عملية تحرير المقطع ودمج الصوت والآيات وتصيير الفيديو مباشرة
+              تتم عملية تحرير المقطع ودمج الصوت والآيات وتصدير الفيديو مباشرة
               داخل متصفحك وعلى جهازك، مما يجعل التجربة سريعة ومباشرة.
             </p>
           </div>
@@ -64,7 +64,7 @@ export default function AboutPage() {
 
         <div className="pt-2">
           <Link
-            href="/app"
+            href="/create/recitation"
             className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-primary px-6 py-3.5 text-[14px] leading-5 font-semibold text-primary-foreground transition-opacity duration-150 hover:opacity-95 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none sm:w-auto sm:py-3"
           >
             <span>ابدأ إنشاء فيديو</span>
@@ -72,7 +72,6 @@ export default function AboutPage() {
           </Link>
         </div>
       </main>
-
     </div>
   )
 }

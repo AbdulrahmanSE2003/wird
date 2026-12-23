@@ -1,0 +1,9 @@
+export type Ratio = "9:16" | "16:9" | "1:1"
+export type VideoSettings = { assetId: string; ratio: Ratio; fit: "cover" | "contain"; x: number; y: number; start: number; end: number }
+export type TextSettings = { enabled: boolean; font: "amiri" | "sans"; size: number; color: string; align: "right" | "center" | "left"; position: "top" | "center" | "bottom"; background: boolean; watermark: boolean; watermarkPosition: "top" | "bottom" }
+export type Verse = { verseNumber: number; text: string; fromMs: number; toMs: number }
+export type RecitationData = { reciterId: number; chapterId: number; chapterName: string; from: number; to: number; audioUrl: string; startMs: number; endMs: number; verses: Verse[] }
+export type Composition = { recitation: RecitationData; video: VideoSettings; text: TextSettings }
+export const RESOLUTIONS: Record<Ratio, { width: number; height: number }> = { "9:16": { width: 720, height: 1280 }, "16:9": { width: 1280, height: 720 }, "1:1": { width: 720, height: 720 } }
+export const DEFAULT_VIDEO: VideoSettings = { assetId: "green-forest", ratio: "9:16", fit: "cover", x: 50, y: 50, start: 0, end: 10 }
+export const DEFAULT_TEXT: TextSettings = { enabled: true, font: "amiri", size: 48, color: "#ffffff", align: "center", position: "center", background: true, watermark: true, watermarkPosition: "bottom" }

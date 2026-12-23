@@ -15,6 +15,8 @@ import {
 } from "@/components/ui/select"
 import { EmptyState } from "@/components/shared/EmptyState"
 import type { Chapter, ChapterWithAudio } from "@/lib/api/types"
+import { useSetupNavigation } from "./SetupNavigation"
+import { useProgressStore } from "@/lib/store/progress"
 
 type SurahSelectClientProps = {
   chapters: Array<Chapter | ChapterWithAudio>
@@ -28,6 +30,7 @@ export function SurahSelectClient({
   const searchParams = useSearchParams()
   const pathname = usePathname()
   const router = useRouter()
+  const { navigate } = useSetupNavigation()
 
   const items = useMemo(
     () =>
@@ -49,9 +52,13 @@ export function SurahSelectClient({
     (value: string) => {
       const params = new URLSearchParams(searchParams.toString())
       params.set("chapterId", value)
-      router.push(`${pathname}?${params.toString()}`)
+      params.delete("from")
+      params.delete("to")
+      const reciterId = params.get("reciterId")
+      if (reciterId) useProgressStore.getState().saveSelection({ reciterId, chapterId: value, from: 1, to: 1 })
+      navigate("chapter", () => router.push(`${pathname}?${params.toString()}`))
     },
-    [pathname, router, searchParams]
+    [pathname, router, searchParams, navigate]
   )
 
   return (
@@ -61,7 +68,7 @@ export function SurahSelectClient({
         <SelectTrigger id="surah-select" className="w-full">
           <SelectValue placeholder="اختر اسم السورة..." />
         </SelectTrigger>
-        <SelectContent alignOffset={32} className="h-88 w-full max-w-88">
+        <SelectContent className="h-88 w-full max-w-88">
           <SelectGroup>
             {items.length ? (
               items.map((item) => (

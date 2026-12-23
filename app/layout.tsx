@@ -2,10 +2,13 @@ import type { Metadata } from "next"
 import { IBM_Plex_Sans_Arabic, Amiri } from "next/font/google"
 
 import "./globals.css"
+import "@fontsource/amiri-quran/arabic-400.css"
+import "@fontsource/amiri/arabic-400.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { cn } from "@/lib/utils"
 import { Navbar } from "@/components/layout/navbar"
 import { Footer } from "@/components/layout/footer"
+import { Toaster } from "sonner"
 
 const ibmPlexSansArabic = IBM_Plex_Sans_Arabic({
   subsets: ["arabic", "latin"],
@@ -48,6 +51,7 @@ export default function RootLayout({
           <Navbar />
           <main>{children}</main>
           <Footer />
+          <Toaster dir="rtl" position="top-center" richColors />
         </ThemeProvider>
       </body>
     </html>

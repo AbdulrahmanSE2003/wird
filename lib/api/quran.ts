@@ -1,17 +1,14 @@
 import api from "@/lib/api/client"
 import type {
-  Chapter,
-  ChaptersResponse,
-  ChapterWithAudio,
   GetChaptersQuery,
   RecitationsResponse,
-  RecitersResponse,
 } from "@/lib/api/types"
 import {
   mapReciter,
-  type RawReciter,
   type Reciter,
 } from "@/lib/api/types/reciter"
+import { VerseRangePayload } from "./verses"
+import { getChaptersForReciter, getSupportedReciters } from "../quran/queries"
 
 /**
  * Fetch the list of supported reciters from the Next.js API route.
@@ -19,19 +16,14 @@ import {
  * Throws on HTTP errors so callers can handle them with try/catch.
  */
 export async function getReciters(): Promise<Reciter[]> {
-  const response = await api.get<RecitersResponse>("/reciters")
-  const rawReciters: RawReciter[] = response.data.data
+  const rawReciters = await getSupportedReciters() // direct DB call, no HTTP
   return rawReciters.map(mapReciter)
 }
 
-export async function getChapters(
-  query?: GetChaptersQuery
-): Promise<Chapter[] | ChapterWithAudio[]> {
-  const response = await api.get<ChaptersResponse>("/chapters", {
-    params: query?.reciterId ? { reciterId: String(query.reciterId) } : undefined,
-  })
-
-  return Array.isArray(response.data.data) ? response.data.data : []
+export async function getChapters(query?: GetChaptersQuery) {
+  if (!query?.reciterId) return []
+  const id = typeof query.reciterId === "string" ? Number(query.reciterId) : query.reciterId
+  return getChaptersForReciter(id) // direct DB call
 }
 
 /**
@@ -61,4 +53,15 @@ export async function getRecitations({
     `/recitations?${params.toString()}`
   )
   return response.data.data ?? null
+}
+
+export async function getQuranVerses(params: {
+  chapterId: number
+  from: number
+  to: number
+}) {
+  const response = await api.get<{ data: VerseRangePayload }>("/quran/verses", {
+    params,
+  })
+  return response.data.data
 }

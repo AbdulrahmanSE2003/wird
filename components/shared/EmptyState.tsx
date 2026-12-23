@@ -6,6 +6,7 @@ type EmptyStateProps = {
   title: string
   description?: string
   action?: ReactNode
+  size?: "sm" | "base" | "lg"
   className?: string
 }
 
@@ -14,13 +15,15 @@ export function EmptyState({
   title,
   description,
   action,
+  size = "base",
   className,
 }: EmptyStateProps) {
   return (
     <div
       role="status"
       className={cn(
-        "flex flex-col items-center justify-center gap-2 rounded-md border border-dashed px-4 py-6 text-center",
+        "flex flex-col items-center justify-center gap-2 rounded-md border border-dashed text-center",
+        size === "sm" ? "p-2" : size === "lg" ? "px-6 py-8" : "px-4 py-6",
         className
       )}
     >

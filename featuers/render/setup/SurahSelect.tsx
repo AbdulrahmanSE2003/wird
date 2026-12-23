@@ -1,17 +1,19 @@
-// SurahSelect.tsx
-import { getChapters } from "@/lib/api/quran"
+import { EmptyState } from "@/components/shared/EmptyState"
+import type { Chapter, ChapterWithAudio } from "@/lib/api/types"
 import { SurahSelectClient } from "./SurahSelectClient"
 
 type SurahSelectProps = {
   reciterId?: string
+  chapters: Chapter[] | ChapterWithAudio[]
   selectedChapterId?: string
 }
 
-export async function SurahSelect({
+export function SurahSelect({
   reciterId,
+  chapters,
   selectedChapterId,
 }: SurahSelectProps) {
-  const chapters = await getChapters(reciterId ? { reciterId } : undefined)
+  if (!reciterId) return <EmptyState title="اختر قارئ أولاً" size="sm" />
 
   return (
     <SurahSelectClient

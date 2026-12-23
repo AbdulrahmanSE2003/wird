@@ -20,8 +20,6 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Invalid reciterId" }, { status: 400 })
   }
 
-  console.log("HEREEE")
-
   try {
     const chapters = reciterId
       ? await getChaptersForReciter(reciterId)

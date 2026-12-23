@@ -4,7 +4,7 @@ import Image from "next/image"
 const MockupPreview = () => {
   return (
     <div className="flex justify-center lg:col-span-5 lg:justify-end">
-      <div className="relative flex aspect-[9/16] w-[290px] flex-col justify-between overflow-hidden rounded-[16px] border border-outline-variant bg-video-canvas p-5 shadow-[0_16px_40px_-12px_rgba(41,43,37,0.18)]">
+      <div className="relative flex aspect-[9/16] w-[290px] flex-col justify-between overflow-hidden rounded-[16px] border border-outline-variant p-5 shadow-[0_16px_40px_-12px_rgba(41,43,37,0.18)]">
         <Image
           src="/images/landing-preview.png"
           alt="معاينة فيديو تلاوة قرآنية بخلفية بستان زيتون هادئ"
@@ -21,7 +21,7 @@ const MockupPreview = () => {
         {/* Top tags */}
         <div className="relative z-10 flex items-center justify-between text-on-video-canvas">
           <span className="rounded border border-on-video-canvas/20 bg-video-canvas/85 px-2.5 py-1 text-[12px] leading-4 font-medium">
-            مشاري العفاسي
+            ياسر الدوسري{" "}
           </span>
           <span className="rounded bg-video-canvas/85 px-2 py-0.5 font-[family-name:ui-monospace,SFMono-Regular,Menlo,monospace] text-[12px] leading-4 tabular-nums">
             00:38
