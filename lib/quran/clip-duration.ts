@@ -1,4 +1,4 @@
-export const MAX_CLIP_DURATION_MS = 60_000
+export const MAX_CLIP_DURATION_MS = 150_000
 
 export type VerseTiming = { verseNumber: number; fromMs: number; toMs: number }
 

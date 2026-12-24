@@ -48,8 +48,8 @@ function useWorkspace() {
 export function CreationSteps() {
   const { index, href } = useWorkspace()
   return (
-    <nav aria-label="خطوات إنشاء المقطع" className="overflow-x-auto pb-1">
-      <ol className="grid min-w-[590px] grid-cols-4 gap-2 sm:gap-4">
+    <nav aria-label="خطوات إنشاء المقطع" className="pb-1">
+      <ol className="grid grid-cols-4 gap-1 sm:gap-4">
         {steps.map((step, i) => {
           const active = i === index
           const complete = i < index
@@ -57,7 +57,7 @@ export function CreationSteps() {
             <>
               <span
                 className={cn(
-                  "flex size-9 shrink-0 items-center justify-center rounded-full border text-xs font-semibold tabular-nums",
+                  "flex size-7 shrink-0 items-center justify-center rounded-full border text-xs font-semibold tabular-nums sm:size-9",
                   active
                     ? "border-primary bg-primary text-primary-foreground"
                     : complete
@@ -74,13 +74,13 @@ export function CreationSteps() {
               <span className="min-w-0">
                 <span
                   className={cn(
-                    "block text-sm font-semibold",
+                    "block text-[11px] leading-4 font-semibold sm:text-sm",
                     !active && !complete && "text-muted-foreground"
                   )}
                 >
                   {step.title}
                 </span>
-                <span className="mt-0.5 block text-xs text-muted-foreground">
+                <span className="mt-0.5 hidden text-xs text-muted-foreground sm:block">
                   {step.description}
                 </span>
               </span>
@@ -101,13 +101,13 @@ export function CreationSteps() {
               {complete ? (
                 <Link
                   href={href(step.slug)}
-                  className="flex items-center gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-ring"
+                  className="flex flex-col items-center gap-2 rounded-md text-center focus-visible:outline-2 focus-visible:outline-ring sm:flex-row sm:gap-3 sm:text-start"
                 >
                   {content}
                 </Link>
               ) : (
                 <div
-                  className="flex items-center gap-3"
+                  className="flex flex-col items-center gap-2 text-center sm:flex-row sm:gap-3 sm:text-start"
                   aria-current={active ? "step" : undefined}
                 >
                   {content}

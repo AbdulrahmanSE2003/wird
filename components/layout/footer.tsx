@@ -15,6 +15,12 @@ export function Footer() {
             عن المنصة
           </Link>
           <Link
+            href="/guide"
+            className="text-[12px] leading-[18px] text-on-surface-variant hover:text-on-surface"
+          >
+            دليل الاستخدام
+          </Link>
+          <Link
             href="/privacy"
             className="text-[12px] leading-[18px] text-on-surface-variant transition-colors duration-150 hover:text-on-surface"
           >

@@ -3,13 +3,13 @@ import { clipDuration, maxEndVerse } from "./clip-duration"
 
 describe("recitation duration limit", () => {
   const timings = [
-    { verseNumber: 1, fromMs: 1000, toMs: 21000 },
-    { verseNumber: 2, fromMs: 22000, toMs: 61000 },
-    { verseNumber: 3, fromMs: 62000, toMs: 64000 },
+    { verseNumber: 1, fromMs: 1000, toMs: 51000 },
+    { verseNumber: 2, fromMs: 52000, toMs: 151000 },
+    { verseNumber: 3, fromMs: 152000, toMs: 154000 },
   ]
 
-  it("includes gaps and permits exactly 60 seconds", () => {
-    expect(clipDuration(timings, 1, 2)).toBe(60000)
+  it("includes gaps and permits exactly 150 seconds", () => {
+    expect(clipDuration(timings, 1, 2)).toBe(150000)
     expect(maxEndVerse(timings, 1, 3)).toBe(2)
   })
 
@@ -20,6 +20,6 @@ describe("recitation duration limit", () => {
   })
 
   it("does not offer an end verse when a single verse exceeds the limit", () => {
-    expect(maxEndVerse([{ verseNumber: 1, fromMs: 0, toMs: 60001 }], 1, 1)).toBeNull()
+    expect(maxEndVerse([{ verseNumber: 1, fromMs: 0, toMs: 150001 }], 1, 1)).toBeNull()
   })
 })

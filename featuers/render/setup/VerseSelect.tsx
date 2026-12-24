@@ -131,7 +131,7 @@ export function VerseSelect({
     params.set("from", String(urlFrom))
     params.set("to", String(maxTo))
     window.history.replaceState(null, "", `${pathname}?${params.toString()}`)
-    toast.warning("تم تقليل نطاق الآيات حتى لا تتجاوز التلاوة دقيقة واحدة", {
+    toast.warning("تم تقليل نطاق الآيات حتى لا تتجاوز التلاوة دقيقتين ونصف", {
       id: "verse-duration-limit",
     })
   }, [
@@ -171,12 +171,12 @@ export function VerseSelect({
       const single = clipDuration(timings, nextFrom, nextFrom)
       toast.warning(
         single !== null && single > MAX_CLIP_DURATION_MS
-          ? "مدة هذه الآية وحدها تتجاوز دقيقة واحدة"
+          ? "مدة هذه الآية وحدها تتجاوز دقيقتين ونصف"
           : "توقيت هذه الآية غير متاح",
         { id: "verse-duration-limit" }
       )
     } else if (nextTo < to) {
-      toast.warning("تم تقليل نهاية المقطع حتى لا تتجاوز مدته دقيقة واحدة", {
+      toast.warning("تم تقليل نهاية المقطع حتى لا تتجاوز مدته دقيقتين ونصف", {
         id: "verse-duration-limit",
       })
     }
@@ -250,7 +250,7 @@ export function VerseSelect({
         </p>
       ) : tooLong ? (
         <p role="alert" className="text-sm text-destructive">
-          مدة هذه الآية وحدها تتجاوز دقيقة واحدة. اختر آية أخرى.
+          مدة هذه الآية وحدها تتجاوز دقيقتين ونصف. اختر آية أخرى.
         </p>
       ) : (
         duration !== null && (

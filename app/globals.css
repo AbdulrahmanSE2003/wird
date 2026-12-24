@@ -195,14 +195,6 @@ html {
     animation: reveal 0.25s ease-out;
 }
 
-@keyframes reveal {
-    from {
-        clip-path: polygon(0 0, 0 0, 0 0);
-    }
-    to {
-        clip-path: polygon(0 0, 200% 0, 0 200%);
-    }
-}
 
 @utility flex-between {
     @apply flex justify-between items-center;
@@ -213,3 +205,10 @@ html {
 @utility paragraph {
     @apply text-sm tracking-wide text-on-surface-variant;
 }
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-new(root) { animation: none; }
+}
+
+[data-sonner-toaster] .wird-toast { background: var(--card) !important; color: var(--foreground) !important; border: 1px solid var(--border) !important; border-radius: 14px !important; box-shadow: 0 12px 36px #0002 !important; font-family: var(--font-sans), sans-serif !important; }
+[data-sonner-toaster] .wird-toast-title { color: var(--foreground) !important; font-weight: 600 !important; }
+[data-sonner-toaster] .wird-toast-description { color: var(--muted-foreground) !important; line-height: 1.7 !important; }

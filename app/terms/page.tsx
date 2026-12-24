@@ -21,14 +21,13 @@ const items = [
   },
   {
     title: "حدود الخدمة وتوفرها",
-    body: "تُقدَّم المنصة كما هي بحد أقصى ٦٠ ثانية للمقطع، وقد تختلف سرعة التصدير أو توفره حسب قدرات المتصفح والجهاز.",
+    body: "تُقدَّم المنصة كما هي بحد أقصى ١٥٠ ثانية للمقطع، وقد تختلف سرعة التصدير أو توفره حسب قدرات المتصفح والجهاز.",
   },
 ]
 
 export default function TermsPage() {
   return (
     <div className="flex min-h-screen flex-col bg-surface text-on-surface">
-
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-6 py-10 sm:py-12">
         <div className="flex flex-col gap-2">
           <p className="text-[12px] leading-4 font-medium text-on-surface-variant sm:hidden">
@@ -58,7 +57,6 @@ export default function TermsPage() {
           ))}
         </div>
       </main>
-
     </div>
   )
 }

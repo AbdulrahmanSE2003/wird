@@ -1,20 +1,172 @@
 "use client"
-import { useProgressStore } from "@/lib/store/progress"
 import Image from "next/image"
-import { getAsset, MEDIA_ASSETS } from "@/lib/creation/assets"
-import type { Ratio, RecitationData } from "@/lib/creation/types"
+import { useEffect, useRef, useState } from "react"
+import { ChevronDown } from "lucide-react"
+import { HelpTip } from "@/components/shared/HelpTip"
+import { useProgressStore } from "@/lib/store/progress"
+import {
+  getAsset,
+  MEDIA_ASSETS,
+  MEDIA_CATEGORIES,
+  type MediaAsset,
+  type MediaCategory,
+} from "@/lib/creation/assets"
+import type { Ratio, RecitationData, TextSettings } from "@/lib/creation/types"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Slider } from "@/components/ui/slider"
+import { Switch } from "@/components/ui/switch"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import CompositionPreview from "./CompositionPreview"
 
-const card = "space-y-3 rounded-xl border bg-card p-5"
-const input =
-  "w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+const card = "space-y-4 rounded-xl border bg-card p-5"
+function Choice({
+  label,
+  value,
+  options,
+  help,
+  onChange,
+}: {
+  label: string
+  value: string
+  options: [string, string][]
+  help?: string
+  onChange: (v: string) => void
+}) {
+  return (
+    <div className="space-y-2 text-sm">
+      <div className="flex items-center gap-1">
+        <span>{label}</span>
+        {help && <HelpTip label={label}>{help}</HelpTip>}
+      </div>
+      <Select value={value} onValueChange={onChange}>
+        <SelectTrigger aria-label={label} className="w-full">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {options.map(([v, name]) => (
+            <SelectItem key={v} value={v}>
+              {name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  )
+}
+function Range({
+  label,
+  value,
+  min = 0,
+  max = 100,
+  step = 1,
+  disabled,
+  help,
+  onChange,
+}: {
+  label: string
+  value: number
+  min?: number
+  max?: number
+  step?: number
+  disabled?: boolean
+  help?: string
+  onChange: (v: number) => void
+}) {
+  return (
+    <div className="space-y-3 text-sm">
+      <div className="flex items-center gap-1">
+        <span>{label}</span>
+        {help && <HelpTip label={label}>{help}</HelpTip>}
+      </div>
+      <Slider
+        aria-label={label}
+        value={[value]}
+        min={min}
+        max={max}
+        step={step}
+        disabled={disabled}
+        onValueChange={([v]) => onChange(v)}
+      />
+    </div>
+  )
+}
+function Toggle({
+  label,
+  value,
+  onChange,
+}: {
+  label: string
+  value: boolean
+  onChange: (v: boolean) => void
+}) {
+  return (
+    <label className="flex items-center gap-2 text-sm">
+      <Switch checked={value} onCheckedChange={onChange} />
+      {label}
+    </label>
+  )
+}
+function MediaThumbnail({ item }: { item: MediaAsset }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [visible, setVisible] = useState(false)
+  useEffect(() => {
+    const node = ref.current
+    if (!node) return
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setVisible(true)
+          observer.disconnect()
+        }
+      },
+      { rootMargin: "150px" }
+    )
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [])
+  return (
+    <div ref={ref} className="relative aspect-video bg-secondary">
+      {item.type === "image" ? (
+        <Image
+          src={item.src}
+          alt=""
+          fill
+          unoptimized
+          sizes="160px"
+          className="object-cover"
+        />
+      ) : visible ? (
+        <video
+          src={item.src}
+          preload="metadata"
+          muted
+          playsInline
+          className="h-full w-full object-cover"
+        />
+      ) : null}
+    </div>
+  )
+}
 export function VideoEditor({ recitation }: { recitation: RecitationData }) {
-  const video = useProgressStore((s) => s.video)
-  const setVideo = useProgressStore((s) => s.setVideo)
-  const asset = getAsset(video.assetId)
-  const duration = (recitation.endMs - recitation.startMs) / 1000
+  const video = useProgressStore((s) => s.video),
+    setVideo = useProgressStore((s) => s.setVideo)
+  const asset = getAsset(video.assetId),
+    duration = (recitation.endMs - recitation.startMs) / 1000
   const max =
     asset?.type === "video" ? (asset.duration ?? 0) : Math.max(1, duration)
+  const [mediaType, setMediaType] = useState<"image" | "video">(
+    asset?.type ?? "image"
+  )
+  const [openCategory, setOpenCategory] = useState<MediaCategory | null>(
+    asset?.category ?? "islamic"
+  )
   const shownEnd = Math.min(video.end, max)
   const choose = (id: string) => {
     const a = getAsset(id)
@@ -22,105 +174,263 @@ export function VideoEditor({ recitation }: { recitation: RecitationData }) {
       setVideo({
         assetId: id,
         start: 0,
-        end: Math.min(a.duration ?? duration, duration),
+        end: Math.min(
+          a.duration ?? duration,
+          duration,
+          a.type === "video" ? 10 : duration
+        ),
       })
   }
   return (
     <div className="grid gap-5 lg:grid-cols-2">
       <div className="space-y-4">
         <section className={card}>
+          <h3 className="font-semibold">قوالب جاهزة</h3>
+          <p className="text-xs text-muted-foreground">
+            اختر بداية مناسبة، وتقدر تعدّل كل التفاصيل بعدها.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {[
+              {
+                name: "هادئ",
+                video: {
+                  filter: "muted" as const,
+                  blur: 1,
+                  overlayColor: "#000000",
+                  overlayOpacity: 15,
+                },
+                text: {
+                  font: "naskh" as const,
+                  weight: 400 as const,
+                  color: "#ffffff",
+                  background: true,
+                  backgroundColor: "#000000",
+                  backgroundOpacity: 56,
+                },
+              },
+              {
+                name: "ليلي",
+                video: {
+                  filter: "mono" as const,
+                  blur: 2,
+                  overlayColor: "#101a28",
+                  overlayOpacity: 30,
+                },
+                text: {
+                  font: "cairo" as const,
+                  weight: 700 as const,
+                  color: "#ffffff",
+                  background: true,
+                  backgroundColor: "#111827",
+                  backgroundOpacity: 65,
+                },
+              },
+              {
+                name: "دافئ",
+                video: {
+                  filter: "soft" as const,
+                  blur: 0,
+                  overlayColor: "#654525",
+                  overlayOpacity: 20,
+                },
+                text: {
+                  font: "amiri" as const,
+                  weight: 400 as const,
+                  color: "#fff8e7",
+                  background: true,
+                  backgroundColor: "#302419",
+                  backgroundOpacity: 60,
+                },
+              },
+            ].map((item) => (
+              <Button
+                key={item.name}
+                variant="outline"
+                onClick={() => {
+                  setVideo(item.video)
+                  useProgressStore.getState().setText(item.text)
+                }}
+              >
+                {item.name}
+              </Button>
+            ))}
+          </div>
+        </section>
+        <section className={card}>
           <h3 className="font-semibold">الخلفية</h3>
           <p className="text-xs text-muted-foreground">
             اختر صورة أو فيديو من المكتبة.
           </p>
-          <div className="grid max-h-72 grid-cols-3 gap-2 overflow-y-auto">
-            {MEDIA_ASSETS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => choose(item.id)}
-                aria-pressed={item.id === video.assetId}
-                className={`overflow-hidden rounded-md border text-start ${item.id === video.assetId ? "border-primary ring-2 ring-primary" : "border-border"}`}
-              >
-                <div className="relative aspect-video bg-secondary">
-                  {item.type === "image" ? (
-                    <Image
-                      src={item.src}
-                      alt=""
-                      fill
-                      unoptimized
-                      sizes="160px"
-                      className="object-cover"
-                    />
-                  ) : (
-                    <video
-                      src={item.src}
-                      preload="metadata"
-                      muted
-                      className="h-full w-full object-cover"
-                    />
-                  )}
-                </div>
-                <span className="block p-1 text-xs">
-                  {item.label} {item.type === "video" ? "• فيديو" : ""}
-                </span>
-              </button>
-            ))}
+          <div className="flex gap-2" role="group" aria-label="نوع الخلفية">
+            <Button
+              type="button"
+              variant={mediaType === "image" ? "default" : "outline"}
+              aria-pressed={mediaType === "image"}
+              onClick={() => {
+                setMediaType("image")
+                setOpenCategory("islamic")
+              }}
+            >
+              الصور
+            </Button>
+            <Button
+              type="button"
+              variant={mediaType === "video" ? "default" : "outline"}
+              aria-pressed={mediaType === "video"}
+              onClick={() => {
+                setMediaType("video")
+                setOpenCategory("peace")
+              }}
+            >
+              الفيديوهات
+            </Button>
           </div>
+          <div className="max-h-96 space-y-2 overflow-y-auto pr-1">
+            {(Object.keys(MEDIA_CATEGORIES) as MediaCategory[]).map(
+              (category) => {
+                const items = MEDIA_ASSETS.filter(
+                  (item) =>
+                    item.type === mediaType && item.category === category
+                )
+                if (!items.length) return null
+                const expanded = openCategory === category
+                return (
+                  <section key={category} className="space-y-2">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="flex h-auto w-full items-center justify-between gap-2 rounded-none border-0 border-b px-0 py-2 text-start text-sm font-medium hover:text-primary focus-visible:outline-2 focus-visible:outline-ring"
+                      aria-expanded={expanded}
+                      aria-controls={`media-${mediaType}-${category}`}
+                      onClick={() =>
+                        setOpenCategory((current) =>
+                          current === category ? null : category
+                        )
+                      }
+                    >
+                      <span>
+                        {MEDIA_CATEGORIES[category]}{" "}
+                        <span className="text-xs text-muted-foreground">
+                          ({items.length})
+                        </span>
+                      </span>
+                      <ChevronDown
+                        aria-hidden="true"
+                        className={`size-4 transition-transform ${expanded ? "rotate-180" : ""}`}
+                      />
+                    </Button>
+                    {expanded && (
+                      <div
+                        id={`media-${mediaType}-${category}`}
+                        className="grid grid-cols-2 gap-2 sm:grid-cols-3"
+                      >
+                        {items.map((item) => (
+                          <Button
+                            variant="outline"
+                            key={item.id}
+                            type="button"
+                            onClick={() => choose(item.id)}
+                            aria-pressed={item.id === video.assetId}
+                            className={`block h-auto overflow-hidden p-0 text-start whitespace-normal ${item.id === video.assetId ? "border-primary ring-2 ring-primary" : "border-border"}`}
+                          >
+                            <MediaThumbnail item={item} />
+                            <span className="block p-2 text-xs leading-5">
+                              {item.label}
+                            </span>
+                          </Button>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+                )
+              }
+            )}
+          </div>
+        </section>
+        <section className={card}>
+          <h3 className="font-semibold">مظهر الخلفية</h3>
+          <Choice
+            label="الفلتر"
+            help="غيّر ألوان الخلفية فقط؛ النص والتلاوة يفضلوا كما هما."
+            value={video.filter ?? "none"}
+            options={[
+              ["none", "طبيعي"],
+              ["muted", "ألوان هادئة"],
+              ["mono", "أبيض وأسود"],
+              ["vivid", "ألوان زاهية"],
+              ["soft", "تباين هادئ"],
+            ]}
+            onChange={(filter) =>
+              setVideo({ filter: filter as typeof video.filter })
+            }
+          />
+          <Range
+            label={`تمويه الخلفية: ${video.blur ?? 0}`}
+            help="يضيف نعومة للصورة أو الفيديو خلف الآيات، من غير ما يموّه الكلام."
+            min={0}
+            max={8}
+            value={video.blur ?? 0}
+            onChange={(blur) => setVideo({ blur })}
+          />
+          <label className="flex items-center gap-3 text-sm">
+            لون طبقة الخلفية
+            <Input
+              aria-label="لون طبقة الخلفية"
+              type="color"
+              className="h-10 w-16 p-1"
+              value={video.overlayColor ?? "#000000"}
+              onChange={(e) => setVideo({ overlayColor: e.target.value })}
+            />
+          </label>
+          <Range
+            label={`قوة طبقة اللون: ${video.overlayOpacity ?? 0}%`}
+            help="تضيف طبقة باللون المختار فوق الخلفية. زيادتها تساعد الآيات تظهر بوضوح."
+            min={0}
+            max={80}
+            value={video.overlayOpacity ?? 0}
+            onChange={(overlayOpacity) => setVideo({ overlayOpacity })}
+          />
+          <p className="text-xs text-muted-foreground">
+            التعتيم يساعد على وضوح الآيات فوق الخلفية.
+          </p>
         </section>
         <section className={card}>
           <h3 className="font-semibold">أبعاد المقطع</h3>
           <div className="flex gap-2">
             {(["9:16", "16:9", "1:1"] as Ratio[]).map((ratio) => (
-              <button
+              <Button
+                variant={ratio === video.ratio ? "default" : "outline"}
                 key={ratio}
-                type="button"
                 onClick={() => setVideo({ ratio })}
                 aria-pressed={ratio === video.ratio}
-                className={`rounded-md border px-4 py-2 text-sm ${ratio === video.ratio ? "border-primary bg-primary-container" : "border-border"}`}
               >
                 {ratio}
-              </button>
+              </Button>
             ))}
           </div>
         </section>
         <section className={card}>
           <h3 className="font-semibold">ملاءمة الخلفية وموضعها</h3>
-          <label className="block text-sm">
-            الملاءمة
-            <select
-              value={video.fit}
-              onChange={(e) =>
-                setVideo({ fit: e.target.value as "cover" | "contain" })
-              }
-              className={input}
-            >
-              <option value="cover">ملء الإطار</option>
-              <option value="contain">احتواء</option>
-            </select>
-          </label>
-          <label className="block text-sm">
-            أفقي{" "}
-            <input
-              className="w-full accent-primary"
-              type="range"
-              min="0"
-              max="100"
-              value={video.x}
-              onChange={(e) => setVideo({ x: Number(e.target.value) })}
-            />
-          </label>
-          <label className="block text-sm">
-            رأسي{" "}
-            <input
-              className="w-full accent-primary"
-              type="range"
-              min="0"
-              max="100"
-              value={video.y}
-              onChange={(e) => setVideo({ y: Number(e.target.value) })}
-            />
-          </label>
+          <Choice
+            label="الملاءمة"
+            help="الملء يغطي الإطار وقد يقص الأطراف، والاحتواء يظهر الخلفية كاملة وقد يترك مساحة فارغة."
+            value={video.fit}
+            options={[
+              ["cover", "ملء الإطار"],
+              ["contain", "احتواء"],
+            ]}
+            onChange={(v) => setVideo({ fit: v as "cover" | "contain" })}
+          />
+          <Range
+            label="أفقي"
+            value={video.x}
+            onChange={(x) => setVideo({ x })}
+          />
+          <Range
+            label="رأسي"
+            value={video.y}
+            onChange={(y) => setVideo({ y })}
+          />
         </section>
         <section className={card}>
           <h3 className="font-semibold">مقطع الخلفية</h3>
@@ -129,41 +439,30 @@ export function VideoEditor({ recitation }: { recitation: RecitationData }) {
               ? `مدة الفيديو ${max.toFixed(1)} ثانية. يُكرر المقطع المحدد حتى تنتهي التلاوة.`
               : "تُكرر الصورة الثابتة حتى تنتهي التلاوة."}
           </p>
-          <label className="block text-sm">
-            البداية: {video.start.toFixed(1)} ث{" "}
-            <input
-              disabled={asset?.type !== "video"}
-              className="w-full accent-primary"
-              type="range"
-              min="0"
-              max={Math.max(0, max - 0.1)}
-              step="0.1"
-              value={Math.min(video.start, Math.max(0, max - 0.1))}
-              onChange={(e) => {
-                const start = Number(e.target.value)
-                setVideo({ start, end: Math.max(start + 0.1, video.end) })
-              }}
-            />
-          </label>
-          <label className="block text-sm">
-            {asset?.type === "image" ? "مدة الصورة" : "النهاية"}:{" "}
-            {shownEnd.toFixed(1)} ث{" "}
-            <input
-              className="w-full accent-primary"
-              type="range"
-              min="0.1"
-              max={max}
-              step="0.1"
-              value={shownEnd}
-              onChange={(e) => {
-                const end = Number(e.target.value)
-                setVideo({
-                  end,
-                  start: Math.min(video.start, Math.max(0, end - 0.1)),
-                })
-              }}
-            />
-          </label>
+          <Range
+            label={`البداية: ${video.start.toFixed(1)} ث`}
+            help="حدد الجزء الذي يبدأ منه فيديو الخلفية. يُكرر الجزء المختار حتى تنتهي التلاوة."
+            disabled={asset?.type !== "video"}
+            max={Math.max(0, max - 0.1)}
+            step={0.1}
+            value={Math.min(video.start, Math.max(0, max - 0.1))}
+            onChange={(start) =>
+              setVideo({ start, end: Math.max(start + 0.1, video.end) })
+            }
+          />
+          <Range
+            label={`${asset?.type === "image" ? "مدة الصورة" : "النهاية"}: ${shownEnd.toFixed(1)} ث`}
+            min={0.1}
+            max={max}
+            step={0.1}
+            value={shownEnd}
+            onChange={(end) =>
+              setVideo({
+                end,
+                start: Math.min(video.start, Math.max(0, end - 0.1)),
+              })
+            }
+          />
           <p className="text-xs text-muted-foreground">
             مدة المقطع المختار: {Math.max(0, shownEnd - video.start).toFixed(1)}{" "}
             ث • مدة التلاوة: {duration.toFixed(1)} ث
@@ -182,116 +481,156 @@ export function StylingEditor({ recitation }: { recitation: RecitationData }) {
       <div className="space-y-4">
         <section className={card}>
           <h3 className="font-semibold">النص القرآني</h3>
-          <label className="flex gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={text.enabled}
-              onChange={(e) => setText({ enabled: e.target.checked })}
-            />{" "}
-            إظهار الآيات
-          </label>
-          <label className="block text-sm">
-            الخط
-            <select
-              className={input}
-              value={text.font}
-              onChange={(e) =>
-                setText({ font: e.target.value as "amiri" | "sans" })
-              }
-            >
-              <option value="amiri">أميري قرآن</option>
-              <option value="sans">أميري</option>
-            </select>
-          </label>
-          <label className="block text-sm">
-            حجم النص: {text.size}
-            <input
-              className="w-full accent-primary"
-              type="range"
-              min="24"
-              max="80"
-              value={text.size}
-              onChange={(e) => setText({ size: Number(e.target.value) })}
-            />
-          </label>
+          <Toggle
+            label="إظهار الآيات"
+            value={text.enabled}
+            onChange={(enabled) => setText({ enabled })}
+          />
+          <Choice
+            label="الخط"
+            value={text.font}
+            options={[
+              ["amiri", "أميري قرآن"],
+              ["sans", "أميري"],
+              ["naskh", "نوتو نسخ"],
+              ["scheherazade", "شهرزاد"],
+              ["cairo", "القاهرة"],
+              ["ibm", "آي بي إم عربي"],
+              ["tajawal", "تجوال"],
+              ["noto-sans", "نوتو عربي"],
+            ]}
+            onChange={(font) =>
+              setText({
+                font: font as TextSettings["font"],
+                ...(font === "amiri" ? { weight: 400 } : {}),
+              })
+            }
+          />
+          <Choice
+            label="سُمك الخط"
+            help="اختر خطًا عاديًا أو عريضًا. بعض الخطوط متاحة بسُمك واحد فقط."
+            value={String(text.weight ?? 400)}
+            options={
+              text.font === "amiri"
+                ? [["400", "عادي"]]
+                : [
+                    ["400", "عادي"],
+                    ["700", "عريض"],
+                  ]
+            }
+            onChange={(weight) =>
+              setText({ weight: Number(weight) as 400 | 700 })
+            }
+          />
+          <Choice
+            label="حركة النص"
+            help="اختر طريقة ظهور الآيات والانتقال بينها أثناء التلاوة."
+            value={text.preset ?? "verse"}
+            options={[
+              ["verse", "ظهور الآية"],
+              ["fade", "تلاشي الآيات"],
+              ["rise", "صعود هادئ"],
+              ["zoom", "تكبير خفيف"],
+              ["crossfade", "انتقال متداخل"],
+            ]}
+            onChange={(preset) =>
+              setText({ preset: preset as TextSettings["preset"] })
+            }
+          />
+          <p className="text-xs text-muted-foreground">
+            تأثيرات الكلمات تحتاج نص الكلمات المرتبط بتوقيتاتها، وهو غير متوفر
+            حاليًا.
+          </p>
+          <Range
+            label={`حجم النص: ${text.size}`}
+            value={text.size}
+            min={24}
+            max={80}
+            onChange={(size) => setText({ size })}
+          />
           <label className="flex items-center gap-3 text-sm">
             لون النص
-            <input
+            <Input
               aria-label="لون النص"
+              className="h-10 w-16 p-1"
               type="color"
               value={text.color}
               onChange={(e) => setText({ color: e.target.value })}
             />
           </label>
-          <label className="flex gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={text.background}
-              onChange={(e) => setText({ background: e.target.checked })}
-            />{" "}
-            خلفية للنص لتحسين القراءة
-          </label>
+          <Toggle
+            label="خلفية للنص لتحسين القراءة"
+            value={text.background}
+            onChange={(background) => setText({ background })}
+          />
+          {text.background && (
+            <>
+              <label className="flex items-center gap-3 text-sm">
+                لون خلفية النص
+                <Input
+                  aria-label="لون خلفية النص"
+                  className="h-10 w-16 p-1"
+                  type="color"
+                  value={text.backgroundColor ?? "#000000"}
+                  onChange={(e) => setText({ backgroundColor: e.target.value })}
+                />
+              </label>
+              <Range
+                label={`وضوح خلفية النص: ${text.backgroundOpacity ?? 56}%`}
+                value={text.backgroundOpacity ?? 56}
+                onChange={(backgroundOpacity) => setText({ backgroundOpacity })}
+              />
+            </>
+          )}
         </section>
         <section className={card}>
           <h3 className="font-semibold">الموضع والمحاذاة</h3>
-          <label className="block text-sm">
-            الموضع
-            <select
-              className={input}
-              value={text.position}
-              onChange={(e) =>
-                setText({
-                  position: e.target.value as "top" | "center" | "bottom",
-                })
-              }
-            >
-              <option value="top">أعلى</option>
-              <option value="center">وسط</option>
-              <option value="bottom">أسفل</option>
-            </select>
-          </label>
-          <label className="block text-sm">
-            المحاذاة
-            <select
-              className={input}
-              value={text.align}
-              onChange={(e) =>
-                setText({
-                  align: e.target.value as "right" | "center" | "left",
-                })
-              }
-            >
-              <option value="right">يمين</option>
-              <option value="center">وسط</option>
-              <option value="left">يسار</option>
-            </select>
-          </label>
+          <Choice
+            label="موضع النص"
+            value={text.position}
+            options={[
+              ["top", "أعلى"],
+              ["center", "وسط"],
+              ["bottom", "أسفل"],
+            ]}
+            onChange={(position) =>
+              setText({ position: position as TextSettings["position"] })
+            }
+          />
+          <Choice
+            label="المحاذاة"
+            value={text.align}
+            options={[
+              ["right", "يمين"],
+              ["center", "وسط"],
+              ["left", "يسار"],
+            ]}
+            onChange={(align) =>
+              setText({ align: align as TextSettings["align"] })
+            }
+          />
         </section>
         <section className={card}>
           <h3 className="font-semibold">العلامة المائية</h3>
-          <label className="flex gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={text.watermark}
-              onChange={(e) => setText({ watermark: e.target.checked })}
-            />{" "}
-            إظهار وِرد
-          </label>
-          <label className="block text-sm">
-            الموضع
-            <select
-              className={input}
-              value={text.watermarkPosition}
-              onChange={(e) =>
-                setText({
-                  watermarkPosition: e.target.value as "top" | "bottom",
-                })
-              }
-            >
-              <option value="top">أعلى</option>
-              <option value="bottom">أسفل</option>
-            </select>
-          </label>
+          <Toggle
+            label="إظهار وِرد"
+            value={text.watermark}
+            onChange={(watermark) => setText({ watermark })}
+          />
+          <Choice
+            label="موضع العلامة المائية"
+            value={text.watermarkPosition}
+            options={[
+              ["top", "أعلى"],
+              ["bottom", "أسفل"],
+            ]}
+            onChange={(watermarkPosition) =>
+              setText({
+                watermarkPosition:
+                  watermarkPosition as TextSettings["watermarkPosition"],
+              })
+            }
+          />
         </section>
       </div>
       <CompositionPreview recitation={recitation} />

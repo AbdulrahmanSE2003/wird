@@ -54,7 +54,7 @@ export async function GET(req: NextRequest) {
         toMs: segment.timestamp_to_ms,
       })), from, to);
       if (duration === null) return NextResponse.json({ error: "Verse timings are incomplete or invalid" }, { status: 409 });
-      if (duration > MAX_CLIP_DURATION_MS) return NextResponse.json({ error: "Recitation range exceeds 60 seconds", durationMs: duration }, { status: 422 });
+      if (duration > MAX_CLIP_DURATION_MS) return NextResponse.json({ error: "Recitation range exceeds 150 seconds", durationMs: duration }, { status: 422 });
       const missing = segments.length !== (to - from + 1);
       const first = segments[0];
       const last = segments[segments.length - 1];

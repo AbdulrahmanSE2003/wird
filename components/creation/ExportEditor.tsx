@@ -1,37 +1,365 @@
 "use client"
 import { useEffect, useRef, useState } from "react"
-import { useProgressStore } from "@/lib/store/progress"
+import { toast } from "sonner"
+import { HelpTip } from "@/components/shared/HelpTip"
+import Link from "next/link"
+import { clearCompletedProgress, useProgressStore } from "@/lib/store/progress"
+import { creationFilename } from "@/lib/creation/filename"
 import { getAsset } from "@/lib/creation/assets"
-import { RESOLUTIONS, type RecitationData } from "@/lib/creation/types"
+import { outputResolution, type RecitationData } from "@/lib/creation/types"
+import { Button } from "@/components/ui/button"
+import { Progress } from "@/components/ui/progress"
 import CompositionPreview from "./CompositionPreview"
 
 type Job = { cancel: () => void }
-export default function ExportEditor({ recitation }: { recitation: RecitationData }) {
-  const video = useProgressStore((s) => s.video), text = useProgressStore((s) => s.text)
-  const [stage, setStage] = useState(""), [fraction, setFraction] = useState<number | null>(null)
-  const [error, setError] = useState(""), [resultUrl, setResultUrl] = useState("")
+export default function ExportEditor({
+  recitation,
+}: {
+  recitation: RecitationData
+}) {
+  const video = useProgressStore((s) => s.video),
+    text = useProgressStore((s) => s.text)
+  const [stage, setStage] = useState(""),
+    [fraction, setFraction] = useState<number | null>(null)
+  const [error, setError] = useState(""),
+    [resultUrl, setResultUrl] = useState("")
   const [busy, setBusy] = useState(false)
+  const [notifyReady, setNotifyReady] = useState(false)
+  const [downloaded, setDownloaded] = useState(false)
+  const setVideo = useProgressStore((s) => s.setVideo)
+  const [completedVideo, setCompletedVideo] = useState<typeof video | null>(
+    null
+  )
+  const toastRef = useRef<string | number | null>(null)
   const jobRef = useRef<Job | null>(null)
   const urlRef = useRef<string | null>(null)
   const alive = useRef(true)
-  useEffect(() => { alive.current = true; return () => { alive.current = false; jobRef.current?.cancel(); if (urlRef.current) URL.revokeObjectURL(urlRef.current) } }, [])
+  useEffect(() => {
+    alive.current = true
+    return () => {
+      alive.current = false
+      jobRef.current?.cancel()
+      if (toastRef.current !== null) toast.dismiss(toastRef.current)
+      if (urlRef.current) URL.revokeObjectURL(urlRef.current)
+    }
+  }, [])
+  useEffect(() => {
+    if (!busy && (!resultUrl || downloaded)) return
+    const beforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault()
+      event.returnValue = ""
+    }
+    const onNavigate = (event: MouseEvent) => {
+      const target =
+        event.target instanceof Element ? event.target.closest("a[href]") : null
+      if (
+        target &&
+        !target.hasAttribute("download") &&
+        !window.confirm(
+          busy
+            ? "التصدير لم يكتمل بعد. هل تريد مغادرة الصفحة؟"
+            : "لم تنزّل الفيديو بعد. هل تريد مغادرة الصفحة؟"
+        )
+      ) {
+        event.preventDefault()
+        event.stopPropagation()
+      }
+    }
+    window.addEventListener("beforeunload", beforeUnload)
+    document.addEventListener("click", onNavigate, true)
+    return () => {
+      window.removeEventListener("beforeunload", beforeUnload)
+      document.removeEventListener("click", onNavigate, true)
+    }
+  }, [busy, resultUrl, downloaded])
+  const enableNotification = async () => {
+    if (!("Notification" in window)) {
+      toast.info("المتصفح لا يدعم تنبيهات سطح المكتب")
+      return
+    }
+    const permission = await Notification.requestPermission()
+    setNotifyReady(permission === "granted")
+    if (permission !== "granted")
+      toast.info("يمكنك متابعة التقدم هنا في الصفحة")
+  }
   const render = async () => {
     if (jobRef.current) return
     let cancelled = false
-    jobRef.current = { cancel: () => { cancelled = true } }
-    setBusy(true); setError(""); setFraction(null); setStage("تهيئة التصدير")
-    if (urlRef.current) { URL.revokeObjectURL(urlRef.current); urlRef.current = null; setResultUrl("") }
+    jobRef.current = {
+      cancel: () => {
+        cancelled = true
+      },
+    }
+    setCompletedVideo(null)
+    setDownloaded(false)
+    setBusy(true)
+    setError("")
+    setFraction(null)
+    setStage("تجهيز الفيديو")
+    const toastId = toast.loading("جارٍ تجهيز الفيديو", {
+      description: "تجهيز الفيديو على جهازك",
+      duration: Infinity,
+    })
+    toastRef.current = toastId
+    let lastToast = ""
+    if (urlRef.current) {
+      URL.revokeObjectURL(urlRef.current)
+      urlRef.current = null
+      setResultUrl("")
+    }
     try {
-      const { createRenderJob } = await import("@/lib/creation/rendering/render")
+      const { createRenderJob } =
+        await import("@/lib/creation/rendering/render")
       if (!alive.current || cancelled) throw new Error("تم إلغاء التصدير")
-      const job = createRenderJob({ recitation, video, text }, (value) => { if (alive.current) { setStage(value.stage); setFraction(value.fraction ?? null) } })
-      jobRef.current = { cancel: () => { cancelled = true; job.cancel() } }
+      const job = createRenderJob({ recitation, video, text }, (value) => {
+        if (alive.current) {
+          setStage(value.stage)
+          setFraction(value.fraction ?? null)
+          const progress =
+            value.fraction == null
+              ? ""
+              : ` • ${Math.floor(value.fraction * 100)}٪`
+          const message = value.stage + progress
+          if (message !== lastToast) {
+            lastToast = message
+            toast.loading("جارٍ تجهيز الفيديو", {
+              id: toastId,
+              description: message,
+              duration: Infinity,
+            })
+          }
+        }
+      })
+      jobRef.current = {
+        cancel: () => {
+          cancelled = true
+          job.cancel()
+        },
+      }
       const blob = await job.promise
       if (!alive.current) return
-      const url = URL.createObjectURL(blob); urlRef.current = url; setResultUrl(url); setStage("اكتمل التصدير")
-    } catch (e) { if (alive.current) { if (cancelled) { setError(""); setStage("تم إلغاء التصدير") } else { setError(e instanceof Error ? e.message : "فشل التصدير"); setStage("") } } }
-    finally { jobRef.current = null; if (alive.current) setBusy(false) }
+      const url = URL.createObjectURL(blob)
+      urlRef.current = url
+      setResultUrl(url)
+      setCompletedVideo(video)
+      setFraction(1)
+      setStage("اكتمل التصدير")
+      if (
+        notifyReady &&
+        "Notification" in window &&
+        Notification.permission === "granted" &&
+        document.hidden
+      ) {
+        try {
+          new Notification("وِرْد", { body: "الفيديو جاهز للتنزيل" })
+        } catch {}
+      }
+      try {
+        clearCompletedProgress()
+        toast.success("الفيديو جاهز للتنزيل", {
+          id: toastId,
+          description: "تم مسح اختيارات المشروع المحفوظة على هذا الجهاز.",
+          duration: 5000,
+        })
+      } catch {
+        toast.warning("الفيديو جاهز للتنزيل", {
+          id: toastId,
+          description: "تعذر مسح البيانات المحفوظة؛ راجع إعدادات المتصفح.",
+          duration: 7000,
+        })
+      }
+      toastRef.current = null
+    } catch (e) {
+      if (alive.current) {
+        if (cancelled) {
+          setError("")
+          setStage("تم إلغاء التصدير")
+          toast.dismiss(toastId)
+          toastRef.current = null
+        } else {
+          setError(e instanceof Error ? e.message : "فشل التصدير")
+          setStage("")
+          toast.error("تعذر تصدير الفيديو", {
+            id: toastId,
+            description: e instanceof Error ? e.message : "حاول مرة أخرى",
+            duration: 7000,
+          })
+          toastRef.current = null
+        }
+      }
+    } finally {
+      jobRef.current = null
+      if (alive.current) setBusy(false)
+    }
   }
-  const resolution = RESOLUTIONS[video.ratio] ?? RESOLUTIONS["9:16"]
-  return <div className="grid gap-5 lg:grid-cols-2"><div className="space-y-4"><section className="space-y-4 rounded-xl border bg-card p-5"><h3 className="font-semibold">ملخص التصدير</h3><dl className="space-y-2 text-sm"><div className="flex justify-between"><dt>التلاوة</dt><dd>{recitation.chapterName} ({recitation.from}–{recitation.to})</dd></div><div className="flex justify-between"><dt>الخلفية</dt><dd>{getAsset(video.assetId)?.label ?? "غير متاحة"}</dd></div><div className="flex justify-between"><dt>الأبعاد</dt><dd dir="ltr">{video.ratio} • {resolution.width}×{resolution.height}</dd></div><div className="flex justify-between"><dt>معدل الإطارات</dt><dd>24 fps</dd></div><div className="flex justify-between"><dt>المدة</dt><dd>{((recitation.endMs - recitation.startMs) / 1000).toFixed(1)} ثانية</dd></div></dl></section><section className="space-y-3 rounded-xl border bg-card p-5"><h3 className="font-semibold">التصدير محليًا</h3><p className="text-xs leading-5 text-muted-foreground">يُجهّز الفيديو على جهازك؛ قد تستغرق العملية عدة دقائق.</p>{stage && <p role="status" className="text-sm">{stage}</p>}{fraction !== null && busy && <progress className="w-full" max={1} value={fraction} />}{error && <p role="alert" className="text-sm text-destructive">{error}</p>}{busy ? <button type="button" onClick={() => jobRef.current?.cancel()} className="w-full rounded-md border px-4 py-3 text-sm">إلغاء التصدير</button> : <button type="button" onClick={render} className="w-full rounded-md bg-primary px-4 py-3 text-sm text-primary-foreground">{error ? "إعادة المحاولة" : "تصدير MP4"}</button>}{resultUrl && <><video src={resultUrl} controls className="w-full rounded-md" /><a href={resultUrl} download={`wird-surah-${recitation.chapterId}.mp4`} className="block rounded-md border p-3 text-center text-sm">تنزيل الفيديو</a></>}</section></div><CompositionPreview recitation={recitation} /></div>
+  const summaryVideo = completedVideo ?? video
+  const resolution = outputResolution(
+    summaryVideo.ratio,
+    summaryVideo.quality ?? "standard"
+  )
+  const fileName = creationFilename(recitation)
+  return (
+    <div className="grid gap-5 lg:grid-cols-2">
+      <div className="space-y-4">
+        <section className="space-y-4 rounded-xl border bg-card p-5">
+          <h3 className="font-semibold">ملخص التصدير</h3>
+          <dl className="space-y-2 text-sm">
+            <div className="flex justify-between">
+              <dt>التلاوة</dt>
+              <dd>
+                {recitation.chapterName} ({recitation.from}–{recitation.to})
+              </dd>
+            </div>
+            <div className="flex justify-between">
+              <dt>الخلفية</dt>
+              <dd>{getAsset(summaryVideo.assetId)?.label ?? "غير متاحة"}</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt>الأبعاد</dt>
+              <dd dir="ltr">
+                {summaryVideo.ratio} • {resolution.width}×{resolution.height}
+              </dd>
+            </div>
+            <div className="flex justify-between">
+              <dt>معدل الإطارات</dt>
+              <dd>24 fps</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt>المدة</dt>
+              <dd>
+                {((recitation.endMs - recitation.startMs) / 1000).toFixed(1)}{" "}
+                ثانية
+              </dd>
+            </div>
+          </dl>
+        </section>
+        <section className="space-y-3 rounded-xl border bg-card p-5">
+          <h3 className="font-semibold">التصدير محليًا</h3>
+          <p className="text-xs leading-5 text-muted-foreground">
+            يُجهّز الفيديو على جهازك. أبقِ الصفحة مفتوحة؛ قد يستغرق التصدير عدة
+            دقائق حسب طول المقطع وقدرات الجهاز.
+          </p>
+          {!busy && !resultUrl && (
+            <div className="space-y-2">
+              <div className="flex items-center gap-1">
+                <p className="text-sm font-medium">جودة الفيديو</p>
+                <HelpTip label="جودة الفيديو">
+                  الجودة الأعلى أوضح. خيار أسرع وحجم أصغر يقلل أبعاد الفيديو
+                  ليخفف وقت التصدير وحجم الملف، وقد تختلف النتيجة حسب جهازك.
+                </HelpTip>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  variant={
+                    (video.quality ?? "standard") === "standard"
+                      ? "default"
+                      : "outline"
+                  }
+                  onClick={() => setVideo({ quality: "standard" })}
+                >
+                  جودة أعلى
+                </Button>
+                <Button
+                  type="button"
+                  variant={video.quality === "quick" ? "default" : "outline"}
+                  onClick={() => setVideo({ quality: "quick" })}
+                >
+                  أسرع وحجم أصغر
+                </Button>
+              </div>
+              <p className="text-xs leading-5 text-muted-foreground">
+                الخيار الأسرع يخرج بمقاس أصغر، وقد يظل التصدير عدة دقائق حسب
+                الجهاز.
+              </p>
+            </div>
+          )}
+          {!notifyReady && !busy && !resultUrl && (
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full"
+              onClick={enableNotification}
+            >
+              نبّهني عند الانتهاء
+            </Button>
+          )}
+          {notifyReady && busy && (
+            <p className="text-xs text-muted-foreground">
+              سنرسل تنبيهًا عند الانتهاء إذا انتقلت إلى صفحة أخرى.
+            </p>
+          )}
+          {stage && (
+            <p role="status" className="text-sm">
+              {stage}
+            </p>
+          )}
+          {fraction !== null && (busy || resultUrl) && (
+            <div className="space-y-2">
+              <div className="flex justify-between text-xs text-muted-foreground">
+                <span>{busy ? "تقدم المرحلة الحالية" : "اكتمل"}</span>
+                <span dir="ltr" className="tabular-nums">
+                  {Math.floor(fraction * 100)}%
+                </span>
+              </div>
+              <Progress
+                aria-label="تقدم المرحلة الحالية"
+                className="w-full"
+                value={fraction * 100}
+              />
+            </div>
+          )}
+          {error && (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          )}
+          {busy ? (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => jobRef.current?.cancel()}
+              className="w-full"
+            >
+              إلغاء التصدير
+            </Button>
+          ) : (
+            <Button type="button" onClick={render} className="w-full">
+              {error ? "إعادة المحاولة" : "تصدير MP4"}
+            </Button>
+          )}
+        </section>
+      </div>
+      {resultUrl ? (
+        <section className="h-fit space-y-4 rounded-xl border bg-card p-5">
+          <div>
+            <h3 className="font-semibold">مقطعك جاهز</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              شاهده قبل المشاركة، ثم نزّله على جهازك.
+            </p>
+          </div>
+          <video
+            src={resultUrl}
+            controls
+            playsInline
+            className="mx-auto max-h-[480px] w-full rounded-md bg-black"
+          />
+          <Button asChild className="w-full">
+            <a
+              href={resultUrl}
+              download={fileName}
+              onClick={() => setDownloaded(true)}
+            >
+              تنزيل الفيديو
+            </a>
+          </Button>
+          <Button asChild variant="outline" className="w-full">
+            <Link href="/create/recitation">إنشاء مقطع جديد</Link>
+          </Button>
+        </section>
+      ) : (
+        <CompositionPreview recitation={recitation} />
+      )}
+    </div>
+  )
 }

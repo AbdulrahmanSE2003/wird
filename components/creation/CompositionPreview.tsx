@@ -1,13 +1,52 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import { Button } from "@/components/ui/button"
+import { Slider } from "@/components/ui/slider"
 import { Pause, Play } from "lucide-react"
 import Image from "next/image"
 import { useProgressStore } from "@/lib/store/progress"
 import { getAsset } from "@/lib/creation/assets"
+import {
+  cssBackgroundFilter,
+  endingFadeLevel,
+} from "@/lib/creation/visual-effects"
 import { drawOverlay } from "@/lib/creation/overlay"
+import { captionAppearance, captionSchedule } from "@/lib/creation/captions"
 import { type RecitationData, RESOLUTIONS } from "@/lib/creation/types"
 
+let resources: Promise<HTMLImageElement> | undefined
+function loadResources() {
+  return (resources ??= Promise.all([
+    document.fonts.load('48px "Amiri Quran"'),
+    document.fonts.load('48px "Amiri"'),
+    document.fonts.load('48px "Noto Naskh Arabic"'),
+    document.fonts.load('48px "Scheherazade New"'),
+    document.fonts.load('400 48px "IBM Plex Sans Arabic"'),
+    document.fonts.load('700 48px "IBM Plex Sans Arabic"'),
+    document.fonts.load('400 48px "Tajawal"'),
+    document.fonts.load('700 48px "Tajawal"'),
+    document.fonts.load('400 48px "Noto Sans Arabic"'),
+    document.fonts.load('700 48px "Noto Sans Arabic"'),
+    document.fonts.load('400 48px "Cairo"'),
+    document.fonts.load('700 48px "Cairo"'),
+    document.fonts.load('700 48px "Amiri"'),
+    document.fonts.load('700 48px "Noto Naskh Arabic"'),
+    document.fonts.load('700 48px "Scheherazade New"'),
+    document.fonts.load('600 24px "IBM Plex Sans Arabic"'),
+    new Promise<HTMLImageElement>((resolve, reject) => {
+      const img = new window.Image()
+      img.onload = () => resolve(img)
+      img.onerror = () => reject(new Error("تعذر تحميل الشعار"))
+      img.src = "/images/logo-transparent.png"
+    }),
+  ])
+    .then((items) => items[items.length - 1] as HTMLImageElement)
+    .catch((error) => {
+      resources = undefined
+      throw error
+    }))
+}
 const format = (time: number) =>
   `${Math.floor(time / 60)}:${String(Math.floor(time % 60)).padStart(2, "0")}`
 export default function CompositionPreview({
@@ -37,22 +76,80 @@ export default function CompositionPreview({
     let active = true
     const canvas = canvasRef.current
     if (!canvas) return
-    Promise.all([
-      document.fonts.load('48px "Amiri Quran"'),
-      document.fonts.load('48px "Amiri"'),
-    ]).then(() => {
-      if (active)
-        try {
-          drawOverlay(canvas, verse?.text ?? null, text)
-          setError("")
-        } catch (e) {
-          setError(e instanceof Error ? e.message : "تعذر عرض النص")
-        }
-    })
+    loadResources()
+      .then((logo) => {
+        if (active)
+          try {
+            const schedule = captionSchedule(
+              recitation.verses,
+              recitation.startMs,
+              recitation.endMs,
+              text.preset ?? "verse"
+            )
+            let clear = true
+            for (const layer of schedule) {
+              const appearance = captionAppearance(
+                layer,
+                time,
+                text.preset ?? "verse"
+              )
+              if (!appearance) continue
+              drawOverlay(
+                canvas,
+                layer.text,
+                { ...text, watermark: false },
+                undefined,
+                appearance.opacity,
+                { clear, scale: appearance.scale, offsetY: appearance.offsetY }
+              )
+              clear = false
+            }
+            drawOverlay(canvas, null, { ...text, enabled: false }, logo, 1, {
+              clear,
+            })
+            setError("")
+          } catch (e) {
+            setError(e instanceof Error ? e.message : "تعذر عرض النص")
+          }
+      })
+      .catch(() => {
+        if (active) setError("تعذر تحميل الخط أو الشعار")
+      })
     return () => {
       active = false
     }
-  }, [verse?.text, text, width, height])
+  }, [
+    text,
+    width,
+    height,
+    time,
+    recitation.verses,
+    recitation.startMs,
+    recitation.endMs,
+  ])
+
+  useEffect(() => {
+    if (!playing) return
+    let frame = 0
+    const update = () => {
+      const audio = audioRef.current
+      if (audio && !audio.paused) {
+        audio.volume = endingFadeLevel(
+          audio.currentTime - recitation.startMs / 1000,
+          duration
+        )
+        setTime(
+          Math.max(
+            0,
+            Math.min(duration, audio.currentTime - recitation.startMs / 1000)
+          )
+        )
+      }
+      frame = requestAnimationFrame(update)
+    }
+    frame = requestAnimationFrame(update)
+    return () => cancelAnimationFrame(frame)
+  }, [playing, text.preset, duration, recitation.startMs])
 
   useEffect(() => {
     const audio = audioRef.current
@@ -75,8 +172,10 @@ export default function CompositionPreview({
   }
   const seek = (position: number) => {
     const t = Math.max(0, Math.min(duration, position))
-    if (audioRef.current)
+    if (audioRef.current) {
       audioRef.current.currentTime = recitation.startMs / 1000 + t
+      audioRef.current.volume = endingFadeLevel(t, duration)
+    }
     setTime(t)
     syncBackground(t, playing)
   }
@@ -125,6 +224,7 @@ export default function CompositionPreview({
             preload="metadata"
             className="absolute inset-0 h-full w-full rounded-xl"
             style={{
+              filter: `${cssBackgroundFilter(video.filter)} blur(${video.blur ?? 0}px)`,
               objectFit: video.fit,
               objectPosition: `${video.x}% ${video.y}%`,
             }}
@@ -138,18 +238,30 @@ export default function CompositionPreview({
               unoptimized
               sizes="(max-width: 640px) 100vw, 400px"
               style={{
+                filter: `${cssBackgroundFilter(video.filter)} blur(${video.blur ?? 0}px)`,
                 objectFit: video.fit,
                 objectPosition: `${video.x}% ${video.y}%`,
               }}
             />
           )
         )}
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            backgroundColor: video.overlayColor ?? "#000000",
+            opacity: (video.overlayOpacity ?? 0) / 100,
+          }}
+        />
         <canvas
           ref={canvasRef}
           width={width}
           height={height}
           aria-label={verse?.text ?? "نص التلاوة"}
           className="pointer-events-none absolute inset-0 h-full w-full"
+        />
+        <div
+          className="pointer-events-none absolute inset-0 bg-black"
+          style={{ opacity: 1 - endingFadeLevel(time, duration) }}
         />
       </div>
       <audio
@@ -182,22 +294,22 @@ export default function CompositionPreview({
         onError={() => setError("تعذر تحميل صوت التلاوة")}
       />
       <div className="flex items-center gap-3">
-        <button
+        <Button
           type="button"
+          size="icon"
           onClick={toggle}
           aria-label={playing ? "إيقاف المعاينة" : "تشغيل المعاينة"}
           className="rounded-md bg-primary p-2 text-primary-foreground"
         >
           {playing ? <Pause className="size-4" /> : <Play className="size-4" />}
-        </button>
-        <input
+        </Button>
+        <Slider
           aria-label="موضع المعاينة"
-          type="range"
-          min="0"
+          min={0}
           max={duration}
-          step="0.1"
-          value={Math.min(time, duration)}
-          onChange={(event) => seek(Number(event.target.value))}
+          step={0.1}
+          value={[Math.min(time, duration)]}
+          onValueChange={([value]) => seek(value)}
           className="min-w-0 flex-1 accent-primary"
         />
         <span className="text-xs tabular-nums" dir="ltr">

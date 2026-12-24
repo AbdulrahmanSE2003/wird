@@ -3,11 +3,11 @@ import { DEFAULT_TEXT, DEFAULT_VIDEO, type Composition } from "./types"
 import { validateComposition } from "./validate"
 import { mediaRect } from "./geometry"
 
-const clip = (): Composition => ({ recitation: { reciterId: 2, chapterId: 1, chapterName: "الفاتحة", from: 1, to: 1, audioUrl: "https://example.com/audio.mp3", startMs: 1000, endMs: 61000, verses: [{ verseNumber: 1, text: "بِسْمِ اللَّهِ", fromMs: 1000, toMs: 61000 }] }, video: { ...DEFAULT_VIDEO }, text: { ...DEFAULT_TEXT } })
+const clip = (): Composition => ({ recitation: { reciterId: 2, chapterId: 1, chapterName: "الفاتحة", from: 1, to: 1, audioUrl: "https://example.com/audio.mp3", startMs: 1000, endMs: 151000, verses: [{ verseNumber: 1, text: "بِسْمِ اللَّهِ", fromMs: 1000, toMs: 151000 }] }, video: { ...DEFAULT_VIDEO }, text: { ...DEFAULT_TEXT } })
 describe("composition validation", () => {
-  it("accepts exactly 60 seconds and rejects a longer range", () => {
+  it("accepts exactly 150 seconds and rejects a longer range", () => {
     const input = clip()
-    expect(validateComposition(input).duration).toBe(60)
+    expect(validateComposition(input).duration).toBe(150)
     input.recitation.endMs++
     input.recitation.verses[0].toMs++
     expect(() => validateComposition(input)).toThrow()

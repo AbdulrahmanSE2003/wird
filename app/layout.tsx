@@ -4,11 +4,25 @@ import { IBM_Plex_Sans_Arabic, Amiri } from "next/font/google"
 import "./globals.css"
 import "@fontsource/amiri-quran/arabic-400.css"
 import "@fontsource/amiri/arabic-400.css"
+import "@fontsource/noto-naskh-arabic/arabic-400.css"
+import "@fontsource/scheherazade-new/arabic-400.css"
+import "@fontsource/ibm-plex-sans-arabic/arabic-600.css"
+import "@fontsource/ibm-plex-sans-arabic/arabic-400.css"
+import "@fontsource/ibm-plex-sans-arabic/arabic-700.css"
+import "@fontsource/tajawal/arabic-400.css"
+import "@fontsource/tajawal/arabic-700.css"
+import "@fontsource/noto-sans-arabic/arabic-400.css"
+import "@fontsource/noto-sans-arabic/arabic-700.css"
+import "@fontsource/cairo/arabic-400.css"
+import "@fontsource/cairo/arabic-700.css"
+import "@fontsource/amiri/arabic-700.css"
+import "@fontsource/noto-naskh-arabic/arabic-700.css"
+import "@fontsource/scheherazade-new/arabic-700.css"
 import { ThemeProvider } from "@/components/theme-provider"
+import { TooltipProvider } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
-import { Navbar } from "@/components/layout/navbar"
-import { Footer } from "@/components/layout/footer"
-import { Toaster } from "sonner"
+import { SiteChrome } from "@/components/layout/site-chrome"
+import { AppToaster } from "@/components/layout/app-toaster"
 
 const ibmPlexSansArabic = IBM_Plex_Sans_Arabic({
   subsets: ["arabic", "latin"],
@@ -48,10 +62,12 @@ export default function RootLayout({
     >
       <body>
         <ThemeProvider defaultTheme="light" enableSystem={false}>
-          <Navbar />
-          <main>{children}</main>
-          <Footer />
-          <Toaster dir="rtl" position="top-center" richColors />
+          <TooltipProvider delayDuration={300}>
+            <SiteChrome position="header" />
+            <main>{children}</main>
+            <SiteChrome position="footer" />
+            <AppToaster />
+          </TooltipProvider>
         </ThemeProvider>
       </body>
     </html>

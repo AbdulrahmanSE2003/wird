@@ -57,7 +57,8 @@ export default function AboutPage() {
             </h2>
             <p className="text-[14px] leading-[22px] text-pretty text-on-surface-variant">
               تتم عملية تحرير المقطع ودمج الصوت والآيات وتصدير الفيديو مباشرة
-              داخل متصفحك وعلى جهازك، مما يجعل التجربة سريعة ومباشرة.
+              داخل متصفحك وعلى جهازك، وقد يستغرق ذلك عدة دقائق حسب جهازك وطول
+              المقطع.
             </p>
           </div>
         </article>

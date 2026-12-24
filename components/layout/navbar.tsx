@@ -1,26 +1,26 @@
 "use client"
 import Link from "next/link"
+import { ThemeToggle } from "@/components/layout/theme-toggle"
 import { LogoMark } from "@/components/layout/logo-mark"
 import { usePathname } from "next/navigation"
-import { useEffect, useState } from "react"
 import { cn } from "cn"
 
 const links = [
   { href: "/", label: "الصفحة الرئيسية" },
   { href: "/about", label: "عن المنصة" },
+  { href: "/guide", label: "دليل الاستخدام" },
   { href: "/terms", label: "الشروط والأحكام" },
   { href: "/privacy", label: "الخصوصية" },
 ]
 
 export function Navbar() {
   const pathname = usePathname()
-  // const [activeLink, setActiveLink]=useState<typeof links[0]>(links[0])
   return (
     <header className="border-b border-outline-variant bg-surface">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-4">
         <div className={`flex items-center gap-1.5`}>
           <LogoMark className="size-9" />
-          <span className={`text-xl font-semibold text-primary`}>قرآن</span>
+          <span className={`text-xl font-semibold text-primary`}>وِرْد</span>
         </div>
         <nav
           aria-label="التنقل الرئيسي"
@@ -41,6 +41,7 @@ export function Navbar() {
               </Link>
             )
           })}
+          <ThemeToggle />
           <Link
             href="/create/recitation"
             className="inline-flex items-center justify-center gap-2 rounded-md bg-primary px-5 py-2.5 text-[14px] leading-5 font-semibold text-primary-foreground transition-opacity duration-150 hover:opacity-95 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none"
