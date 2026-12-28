@@ -5,11 +5,12 @@ import { HelpTip } from "@/components/shared/HelpTip"
 import Link from "next/link"
 import { clearCompletedProgress, useProgressStore } from "@/lib/store/progress"
 import { creationFilename } from "@/lib/creation/filename"
-import { getAsset } from "@/lib/creation/assets"
+import { LOCAL_IMAGE_ID, resolveAsset } from "@/lib/creation/assets"
 import { outputResolution, type RecitationData } from "@/lib/creation/types"
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
 import CompositionPreview from "./CompositionPreview"
+import ExportWaitingRoom from "./ExportWaitingRoom"
 
 type Job = { cancel: () => void }
 export default function ExportEditor({
@@ -26,6 +27,8 @@ export default function ExportEditor({
   const [busy, setBusy] = useState(false)
   const [notifyReady, setNotifyReady] = useState(false)
   const [downloaded, setDownloaded] = useState(false)
+  const localImage = useProgressStore((s) => s.localImage)
+  const tafsir = useProgressStore((s) => s.tafsir)
   const setVideo = useProgressStore((s) => s.setVideo)
   const [completedVideo, setCompletedVideo] = useState<typeof video | null>(
     null
@@ -111,25 +114,28 @@ export default function ExportEditor({
       const { createRenderJob } =
         await import("@/lib/creation/rendering/render")
       if (!alive.current || cancelled) throw new Error("تم إلغاء التصدير")
-      const job = createRenderJob({ recitation, video, text }, (value) => {
-        if (alive.current) {
-          setStage(value.stage)
-          setFraction(value.fraction ?? null)
-          const progress =
-            value.fraction == null
-              ? ""
-              : ` • ${Math.floor(value.fraction * 100)}٪`
-          const message = value.stage + progress
-          if (message !== lastToast) {
-            lastToast = message
-            toast.loading("جارٍ تجهيز الفيديو", {
-              id: toastId,
-              description: message,
-              duration: Infinity,
-            })
+      const job = createRenderJob(
+        { recitation, video, text, localImage, tafsir },
+        (value) => {
+          if (alive.current) {
+            setStage(value.stage)
+            setFraction(value.fraction ?? null)
+            const progress =
+              value.fraction == null
+                ? ""
+                : ` • ${Math.floor(value.fraction * 100)}٪`
+            const message = value.stage + progress
+            if (message !== lastToast) {
+              lastToast = message
+              toast.loading("جارٍ تجهيز الفيديو", {
+                id: toastId,
+                description: message,
+                duration: Infinity,
+              })
+            }
           }
         }
-      })
+      )
       jobRef.current = {
         cancel: () => {
           cancelled = true
@@ -212,7 +218,12 @@ export default function ExportEditor({
             </div>
             <div className="flex justify-between">
               <dt>الخلفية</dt>
-              <dd>{getAsset(summaryVideo.assetId)?.label ?? "غير متاحة"}</dd>
+              <dd>
+                {summaryVideo.assetId === LOCAL_IMAGE_ID
+                  ? "صورتك"
+                  : (resolveAsset(summaryVideo.assetId, localImage)?.label ??
+                    "غير متاحة")}
+              </dd>
             </div>
             <div className="flex justify-between">
               <dt>الأبعاد</dt>
@@ -357,6 +368,8 @@ export default function ExportEditor({
             <Link href="/create/recitation">إنشاء مقطع جديد</Link>
           </Button>
         </section>
+      ) : busy ? (
+        <ExportWaitingRoom recitation={recitation} />
       ) : (
         <CompositionPreview recitation={recitation} />
       )}

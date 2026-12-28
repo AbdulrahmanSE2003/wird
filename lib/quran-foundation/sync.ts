@@ -346,7 +346,7 @@ async function resolveSupportedReciters(result: SyncResult): Promise<Array<{ def
     resolved.push({ def, reciter: picked });
     await sql`
       INSERT INTO wird.reciters (chapter_reciter_id, reciter_person_id, name_arabic, name_english, qirat_name_arabic, qirat_name_english, style_name, relative_path, format, files_size, approved, is_supported, supported_rank, source_payload, updated_at)
-      VALUES (${picked.id}, ${picked.reciter_id ?? null}, ${def.nameArabic}, ${picked.translated_name?.name ?? picked.name ?? def.nameEnglish}, ${picked.qirat?.name ?? null}, ${picked.qirat?.name ?? null}, ${picked.style?.name ?? null}, ${picked.relative_path ?? null}, ${picked.format ?? null}, ${picked.files_size ?? null}, ${picked.approved ?? null}, true, ${def.rank}, ${JSON.stringify(picked)}::jsonb, now())
+      VALUES (${picked.id}, ${picked.reciter_id ?? null}, ${def.nameArabic}, ${picked.translated_name?.name ?? picked.name ?? def.nameEnglish}, ${picked.qirat?.name ?? null}, ${picked.qirat?.name ?? null}, ${picked.style?.name ?? null}, ${picked.relative_path ?? null}, ${picked.format ?? null}, ${picked.files_size ?? null}, ${picked.approved ?? null}, false, ${def.rank}, ${JSON.stringify(picked)}::jsonb, now())
       ON CONFLICT (chapter_reciter_id) DO UPDATE SET
         reciter_person_id = EXCLUDED.reciter_person_id,
         name_arabic = EXCLUDED.name_arabic,
@@ -358,14 +358,13 @@ async function resolveSupportedReciters(result: SyncResult): Promise<Array<{ def
         format = EXCLUDED.format,
         files_size = EXCLUDED.files_size,
         approved = EXCLUDED.approved,
-        is_supported = true,
         supported_rank = EXCLUDED.supported_rank,
         source_payload = EXCLUDED.source_payload,
         updated_at = now()
     `;
   }
 
-  // Ensure only our 5 are marked supported
+  // Ensure only configured reciters are marked supported
   const supportedIds = resolved.map((r) => r.reciter.id);
   if (supportedIds.length > 0) {
     await sql`UPDATE wird.reciters SET is_supported = false, supported_rank = NULL, updated_at = now() WHERE is_supported = true AND NOT (chapter_reciter_id = ANY(${supportedIds}))`;
@@ -499,14 +498,13 @@ async function getExistingCompleteChapterIds(reciterId: number): Promise<Set<num
   const rows = await sql`
     SELECT a.chapter_id
     FROM wird.reciter_chapter_audio a
+    JOIN wird.chapters c ON c.id = a.chapter_id
     WHERE a.chapter_reciter_id = ${reciterId}
       AND a.audio_url IS NOT NULL AND btrim(a.audio_url) <> ''
       AND a.has_timestamps = true
-      AND a.segment_count > 0
-      AND EXISTS (
-        SELECT 1 FROM wird.reciter_chapter_segments s
-        WHERE s.chapter_reciter_id = a.chapter_reciter_id AND s.chapter_id = a.chapter_id
-      )
+      AND a.segment_count = c.verses_count
+      AND (SELECT count(*) FROM wird.reciter_chapter_segments s
+           WHERE s.chapter_reciter_id = a.chapter_reciter_id AND s.chapter_id = a.chapter_id) = c.verses_count
   ` as Array<{ chapter_id: number }>;
   return new Set(rows.map((r) => Number(r.chapter_id)));
 }
@@ -539,7 +537,7 @@ async function upsertChapterAudioAndSegments(args: {
   const { reciterId, chapterId, audioUrl, format, fileSize, durationMs, sourceRecordId, segments } = args;
   const sql = getSql();
   const hasWordSegments = segments.length > 0 && segments.every((s) => s.hasWordSegments);
-  await sql`
+  const audioQuery = sql`
     INSERT INTO wird.reciter_chapter_audio (
       chapter_reciter_id, chapter_id, audio_url, audio_format, file_size, duration_ms,
       has_timestamps, has_word_segments, segment_count, source_record_id, source_sequence, updated_at
@@ -561,33 +559,27 @@ async function upsertChapterAudioAndSegments(args: {
       updated_at = now()
   `;
 
-  // Replace segments for this chapter for correctness/idempotency, then insert fresh set.
-  await sql`DELETE FROM wird.reciter_chapter_segments WHERE chapter_reciter_id = ${reciterId} AND chapter_id = ${chapterId}`;
-  for (const s of segments) {
-    await sql`
+  // Keep audio and its complete set of verse timings consistent if any write fails.
+  await sql.transaction([
+    audioQuery,
+    sql`DELETE FROM wird.reciter_chapter_segments WHERE chapter_reciter_id = ${reciterId} AND chapter_id = ${chapterId}`,
+    sql`
       INSERT INTO wird.reciter_chapter_segments (
-        chapter_reciter_id, chapter_id, verse_id, verse_number, verse_key,
+        chapter_reciter_id, chapter_id, verse_number, verse_key,
         timestamp_from_ms, timestamp_to_ms, duration_ms, segments, source_record_id, source_sequence, updated_at
-      ) VALUES (
-        ${reciterId}, ${chapterId}, null, ${s.verseNumber}, ${s.verseKey},
-        ${s.fromMs}, ${s.toMs}, ${s.durationMs}, ${s.segmentsJson ? s.segmentsJson : null}::jsonb, ${sourceRecordId}, ${args.sourceSequence ?? null}, now()
       )
-      ON CONFLICT (chapter_reciter_id, chapter_id, verse_number) DO UPDATE SET
-        verse_id = EXCLUDED.verse_id,
-        verse_key = EXCLUDED.verse_key,
-        timestamp_from_ms = EXCLUDED.timestamp_from_ms,
-        timestamp_to_ms = EXCLUDED.timestamp_to_ms,
-        duration_ms = EXCLUDED.duration_ms,
-        segments = EXCLUDED.segments,
-        source_record_id = EXCLUDED.source_record_id,
-        source_sequence = COALESCE(EXCLUDED.source_sequence, wird.reciter_chapter_segments.source_sequence),
-        updated_at = now()
-    `;
-  }
+      SELECT ${reciterId}, ${chapterId}, x."verseNumber", x."verseKey", x."fromMs", x."toMs",
+             x."durationMs", x."segmentsJson"::jsonb, ${sourceRecordId}, ${args.sourceSequence ?? null}, now()
+      FROM jsonb_to_recordset(${JSON.stringify(segments)}::jsonb) AS x(
+        "verseNumber" int, "verseKey" text, "fromMs" int, "toMs" int,
+        "durationMs" int, "segmentsJson" text
+      )
+    `,
+  ]);
 }
 
 async function syncChapterRecitation(reciterId: number): Promise<ChapterSyncStats> {
-  // Prefer per-chapter API probing for reliability/resumability (observed to work for all 5 reciters).
+  // Prefer per-chapter API probing for reliability/resumability (resumable for each reciter).
   // The snapshot endpoint can be used in future for bulk bootstrap when stable; probing is idempotent and resumable.
   return await syncChapterRecitationByProbing(reciterId);
 }
@@ -595,6 +587,8 @@ async function syncChapterRecitation(reciterId: number): Promise<ChapterSyncStat
 async function syncChapterRecitationByProbing(reciterId: number): Promise<ChapterSyncStats> {
   const sql = getSql();
   const existing = await getExistingCompleteChapterIds(reciterId);
+  const chapterRows = await sql`SELECT id, verses_count FROM wird.chapters` as Array<{ id: number; verses_count: number }>;
+  const verseCounts = new Map(chapterRows.map((row) => [Number(row.id), Number(row.verses_count)]));
   const chapterIds = Array.from({ length: 114 }, (_, i) => i + 1).filter((ch) => !existing.has(ch));
   const stats: ChapterSyncStats = {
     chapters: existing.size,
@@ -622,6 +616,11 @@ async function syncChapterRecitationByProbing(reciterId: number): Promise<Chapte
       if (normalized.timestampError) {
         // Invalid timestamps are a hard failure: do not store partial timing.
         throw new Error(`${normalized.timestampError} chapter=${chapterId}`);
+      }
+      const expectedVerses = verseCounts.get(chapterId);
+      if (normalized.verses.length > 0 && (!expectedVerses || normalized.verses.length !== expectedVerses ||
+          normalized.verses.some((verse, index) => verse.verseNumber !== index + 1 || verse.verseKey !== `${chapterId}:${index + 1}`))) {
+        throw new Error(`incomplete_verse_timestamps chapter=${chapterId}`);
       }
       if (normalized.verses.length === 0) {
         // Keep audio metadata, but do not mark as complete/timestamped.
@@ -711,6 +710,9 @@ export async function runQuranSync(opts: { mode?: "full" | "incremental" } = {})
     for (const item of resolved) {
       try {
         const stats = await syncChapterRecitation(item.reciter.id);
+        if (stats.chapters === 114 && stats.withTimestamps === 114 && stats.failedChapters.length === 0) {
+          await getSql()`UPDATE wird.reciters SET is_supported = true, updated_at = now() WHERE chapter_reciter_id = ${item.reciter.id}`;
+        }
         const rr = result.recitersResolved?.find((r) => r.key === item.def.key);
         if (rr) {
           rr.chaptersAvailable = stats.chapters;
@@ -772,9 +774,12 @@ export async function syncRecitersOnly(): Promise<SyncResult> {
     result.chapters = c.chapters; result.verses = c.verses;
 
     const resolved = await resolveSupportedReciters(result);
-    for (const item of resolved) {
+    await mapWithConcurrency(resolved, 2, async (item) => {
       try {
         const stats = await syncChapterRecitation(item.reciter.id);
+        if (stats.chapters === 114 && stats.withTimestamps === 114 && stats.failedChapters.length === 0) {
+          await getSql()`UPDATE wird.reciters SET is_supported = true, updated_at = now() WHERE chapter_reciter_id = ${item.reciter.id}`;
+        }
         const rr = result.recitersResolved?.find((r) => r.key === item.def.key);
         if (rr) {
           rr.chaptersAvailable = stats.chapters;
@@ -793,7 +798,7 @@ export async function syncRecitersOnly(): Promise<SyncResult> {
       } catch (e) {
         result.errors.push(`Failed syncing reciter ${item.def.key} (${item.reciter.id}): ${e instanceof Error ? e.message : String(e)}`);
       }
-    }
+    });
 
     // Final DB validation (source of truth)
     const final = await sql`

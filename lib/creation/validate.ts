@@ -1,9 +1,16 @@
-import { getAsset } from "./assets"
+import { matchesTafsir } from "./tafsir"
+import { resolveAsset } from "./assets"
 import { RESOLUTIONS, outputResolution, type Composition } from "./types"
 import { clipDuration, MAX_CLIP_DURATION_MS } from "@/lib/quran/clip-duration"
 
-export function validateComposition({ recitation, video, text }: Composition) {
-  const asset = getAsset(video.assetId)
+export function validateComposition({
+  recitation,
+  video,
+  text,
+  localImage,
+  tafsir,
+}: Composition) {
+  const asset = resolveAsset(video.assetId, localImage)
   const resolution = RESOLUTIONS[video.ratio]
     ? outputResolution(video.ratio, video.quality ?? "standard")
     : undefined
@@ -39,6 +46,7 @@ export function validateComposition({ recitation, video, text }: Composition) {
   if (
     ![
       "amiri",
+      "uthmani",
       "sans",
       "naskh",
       "scheherazade",
@@ -54,7 +62,8 @@ export function validateComposition({ recitation, video, text }: Composition) {
     !["top", "center", "bottom"].includes(text.position) ||
     !["top", "bottom"].includes(text.watermarkPosition) ||
     ![400, 700].includes(text.weight ?? 400) ||
-    (text.font === "amiri" && (text.weight ?? 400) !== 400) ||
+    (["amiri", "uthmani"].includes(text.font) &&
+      (text.weight ?? 400) !== 400) ||
     !/^#[0-9a-f]{6}$/i.test(text.backgroundColor ?? "#000000") ||
     !Number.isFinite(text.backgroundOpacity ?? 56) ||
     (text.backgroundOpacity ?? 56) < 0 ||
@@ -63,11 +72,27 @@ export function validateComposition({ recitation, video, text }: Composition) {
     text.size < 24 ||
     text.size > 80 ||
     !/^#[0-9a-f]{6}$/i.test(text.color) ||
+    !/^#[0-9a-f]{6}$/i.test(text.tafsirColor ?? "#ffffff") ||
+    !/^#[0-9a-f]{6}$/i.test(text.tafsirBackgroundColor ?? "#000000") ||
+    !Number.isFinite(text.tafsirBackgroundOpacity ?? 78) ||
+    (text.tafsirBackgroundOpacity ?? 78) < 0 ||
+    (text.tafsirBackgroundOpacity ?? 78) > 100 ||
+    (text.tafsirBackground !== undefined &&
+      typeof text.tafsirBackground !== "boolean") ||
     typeof text.enabled !== "boolean" ||
+    (text.verseBrackets !== undefined &&
+      typeof text.verseBrackets !== "boolean") ||
     typeof text.background !== "boolean" ||
     typeof text.watermark !== "boolean"
   )
     throw new Error("إعدادات النص غير صالحة")
+  if (
+    text.tafsirEnabled &&
+    (!text.enabled || !matchesTafsir(tafsir, recitation))
+  )
+    throw new Error(
+      "التفسير غير متاح لكل الآيات المختارة؛ أعد تحميله أو أوقف عرضه"
+    )
   const timing = recitation.verses.map((verse) => ({
     verseNumber: verse.verseNumber,
     fromMs: verse.fromMs,

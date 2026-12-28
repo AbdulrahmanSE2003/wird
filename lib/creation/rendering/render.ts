@@ -20,7 +20,7 @@ export function createRenderJob(
     overlayReject?.(new Error("تم إلغاء التصدير"))
   }
   const promise = (async () => {
-    const { recitation, video, text } = config
+    const { recitation, video, text, tafsir } = config
     const { asset, resolution, duration } = validateComposition(config)
     try {
       onProgress({ stage: "تجهيز أدوات إنشاء الفيديو" })
@@ -57,7 +57,16 @@ export function createRenderJob(
           return response
         })(),
       ])
-      const backgroundFile = `background.${asset.src.split(".").pop()?.toLowerCase() ?? (asset.type === "image" ? "jpg" : "mp4")}`
+      const localExtensions = {
+        "image/jpeg": "jpg",
+        "image/png": "png",
+        "image/webp": "webp",
+      } as const
+      const extension =
+        config.localImage && asset.src === config.localImage.url
+          ? localExtensions[config.localImage.mimeType]
+          : asset.src.split(".").pop()?.toLowerCase()
+      const backgroundFile = `background.${extension ?? (asset.type === "image" ? "jpg" : "mp4")}`
       await ffmpeg.writeFile(backgroundFile, new Uint8Array(background))
       const audioFile = await ffmpeg.open("recitation.mp3", "w")
       const audioSize = Number(audio.headers.get("content-length"))
@@ -145,8 +154,14 @@ export function createRenderJob(
                 width: resolution.width,
                 height: resolution.height,
                 settings: text,
-                verses: recitation.verses.map((verse) => ({
-                  text: verse.text,
+                verses: recitation.verses.map((verse, index) => ({
+                  tafsir: text.tafsirEnabled
+                    ? tafsir?.verses[index]?.text
+                    : undefined,
+                  text:
+                    text.font === "uthmani"
+                      ? verse.qpcText || verse.text
+                      : verse.text,
                   from: Math.max(0, (verse.fromMs - recitation.startMs) / 1000),
                   to: Math.min(
                     duration,

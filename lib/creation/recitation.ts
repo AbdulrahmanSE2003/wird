@@ -51,6 +51,7 @@ export async function loadCreationRecitation(
     return {
       verseNumber: row.verse_number,
       text: row.text_uthmani,
+      qpcText: row.text_qpc_hafs,
       fromMs: timing.fromMs,
       toMs: timing.toMs,
     }
@@ -59,6 +60,11 @@ export async function loadCreationRecitation(
     reciterId,
     chapterId,
     chapterName: chapter.nameArabic,
+    chapterInfo: {
+      versesCount: chapter.versesCount,
+      revelationPlace: chapter.revelationPlace,
+      revelationOrder: chapter.revelationOrder,
+    },
     reciterName: reciter?.nameArabic ?? reciter?.nameEnglish ?? "القارئ",
     from,
     to,

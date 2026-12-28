@@ -53,6 +53,91 @@ describe("saved recitation progress", () => {
     }
   })
 
+  it("keeps uploaded images out of storage and revokes them on replacement, library selection and completion", () => {
+    const oldStorage = useProgressStore.persist.getOptions().storage
+    const setItem = vi.fn()
+    const revoke = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {})
+    useProgressStore.persist.setOptions({
+      storage: {
+        getItem: vi.fn(() => null),
+        setItem,
+        removeItem: vi.fn(),
+      } as unknown as NonNullable<typeof oldStorage>,
+    })
+    try {
+      useProgressStore
+        .getState()
+        .setLocalImage({ url: "blob:first", mimeType: "image/png" }, 9)
+      const saved = JSON.stringify(setItem.mock.calls.at(-1))
+      expect(saved).not.toContain("blob:first")
+      expect(saved).not.toContain("local-image")
+      expect(useProgressStore.getState().video.assetId).toBe("local-image")
+      const merge = useProgressStore.persist.getOptions().merge!
+      const current = useProgressStore.getState()
+      expect(
+        merge({ video: { assetId: "image-islamic-dark_mushaf" } }, current)
+          .video.assetId
+      ).toBe("local-image")
+      useProgressStore
+        .getState()
+        .setLocalImage({ url: "blob:second", mimeType: "image/jpeg" }, 9)
+      expect(revoke).toHaveBeenCalledWith("blob:first")
+      useProgressStore
+        .getState()
+        .setVideo({ assetId: "image-islamic-dark_mushaf" })
+      expect(revoke).toHaveBeenCalledWith("blob:second")
+      expect(useProgressStore.getState().localImage).toBeNull()
+      useProgressStore
+        .getState()
+        .setLocalImage({ url: "blob:third", mimeType: "image/webp" }, 9)
+      clearCompletedProgress()
+      expect(revoke).toHaveBeenCalledWith("blob:third")
+      expect(useProgressStore.getState().localImage).toBeNull()
+    } finally {
+      useProgressStore.persist.setOptions({ storage: oldStorage })
+      revoke.mockRestore()
+    }
+  })
+
+  it("keeps tafsir in memory only and clears it when the selection changes", () => {
+    const oldStorage = useProgressStore.persist.getOptions().storage
+    const setItem = vi.fn()
+    useProgressStore.persist.setOptions({
+      storage: {
+        getItem: vi.fn(() => null),
+        setItem,
+        removeItem: vi.fn(),
+      } as unknown as NonNullable<typeof oldStorage>,
+    })
+    try {
+      useProgressStore
+        .getState()
+        .saveSelection({ reciterId: "2", chapterId: "1", from: 1, to: 1 })
+      useProgressStore
+        .getState()
+        .setTafsir({
+          chapterId: 1,
+          from: 1,
+          to: 1,
+          resourceId: 16,
+          name: "التفسير الميسر",
+          verses: [{ verseNumber: 1, text: "نص التفسير" }],
+        })
+      useProgressStore.getState().setText({ tafsirEnabled: true })
+      const saved = JSON.stringify(setItem.mock.calls.at(-1))
+      expect(saved).not.toContain("نص التفسير")
+      expect(saved).toContain('"tafsirEnabled":false')
+      useProgressStore
+        .getState()
+        .saveSelection({ reciterId: "2", chapterId: "1", from: 1, to: 2 })
+      expect(useProgressStore.getState().tafsir).toBeNull()
+      expect(useProgressStore.getState().text.tafsirEnabled).toBe(false)
+    } finally {
+      useProgressStore.getState().reset()
+      useProgressStore.persist.setOptions({ storage: oldStorage })
+    }
+  })
+
   it("replaces deleted backgrounds and keeps other saved editing choices", async () => {
     const oldStorage = useProgressStore.persist.getOptions().storage
     useProgressStore.persist.setOptions({

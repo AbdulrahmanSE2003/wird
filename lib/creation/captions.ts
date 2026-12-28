@@ -14,7 +14,8 @@ export function captionSchedule(
   verses: Verse[],
   startMs: number,
   endMs: number,
-  preset: TextSettings["preset"]
+  preset: TextSettings["preset"],
+  font?: TextSettings["font"]
 ): CaptionLayer[] {
   const duration = (endMs - startMs) / 1000
   return verses.map((verse, index) => {
@@ -30,7 +31,7 @@ export function captionSchedule(
       nextFrom < duration
     const visibleTo = overlap ? Math.min(duration, nextFrom + transition) : to
     return {
-      text: verse.text,
+      text: font === "uthmani" ? verse.qpcText || verse.text : verse.text,
       from,
       to,
       visibleTo,

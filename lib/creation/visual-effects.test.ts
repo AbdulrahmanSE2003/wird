@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import {
   cssBackgroundFilter,
+  cssBackgroundEffects,
   endingFadeDuration,
   endingFadeLevel,
 } from "./visual-effects"
@@ -18,5 +19,9 @@ describe("video finishing effects", () => {
   })
   it("has a neutral default background", () => {
     expect(cssBackgroundFilter("none")).toBe("none")
+    expect(cssBackgroundEffects("none", 0)).toBe("none")
+    expect(cssBackgroundEffects("none", 2)).toBe("blur(2px)")
+    expect(cssBackgroundEffects("mono", 2)).toBe("grayscale(1) blur(2px)")
+    expect(cssBackgroundEffects("vivid", 0)).toBe("saturate(1.3)")
   })
 })

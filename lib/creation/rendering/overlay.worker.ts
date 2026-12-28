@@ -4,7 +4,7 @@ import type { TextSettings } from "../types"
 type Input = {
   width: number
   height: number
-  verses: Array<{ text: string; from: number; to: number }>
+  verses: Array<{ text: string; tafsir?: string; from: number; to: number }>
   settings: TextSettings
 }
 self.onmessage = async (event: MessageEvent<Input>) => {
@@ -20,6 +20,7 @@ self.onmessage = async (event: MessageEvent<Input>) => {
       const fonts = (self as unknown as { fonts: FontFaceSet }).fonts
       const [name, url] = {
         amiri: ["Amiri Quran", "/api/ffmpeg-core/amiri-quran.woff2"],
+        uthmani: ["Uthmanic Hafs", "/fonts/uthmanic-hafs.woff2"],
         tajawal: [
           "Tajawal",
           `/api/ffmpeg-core/tajawal-${settings.weight ?? 400}.woff2`,
@@ -54,6 +55,19 @@ self.onmessage = async (event: MessageEvent<Input>) => {
       }).load()
       fonts.add(face)
     }
+    if (
+      settings.tafsirEnabled &&
+      (settings.font !== "naskh" || (settings.weight ?? 400) !== 400)
+    ) {
+      const fonts = (self as unknown as { fonts: FontFaceSet }).fonts
+      fonts.add(
+        await new FontFace(
+          "Noto Naskh Arabic",
+          "url(/api/ffmpeg-core/naskh.woff2)",
+          { weight: "400" }
+        ).load()
+      )
+    }
     let logo: ImageBitmap | undefined
     if (settings.watermark) {
       const fonts = (self as unknown as { fonts: FontFaceSet }).fonts
@@ -72,7 +86,18 @@ self.onmessage = async (event: MessageEvent<Input>) => {
     const results: Array<{ data: ArrayBuffer; from: number; to: number }> = []
     const list = settings.enabled ? verses : []
     for (const item of list) {
-      drawOverlay(canvas, item.text, { ...settings, watermark: false })
+      drawOverlay(
+        canvas,
+        item.text,
+        { ...settings, watermark: false },
+        undefined,
+        1,
+        {
+          tafsir: item.tafsir,
+          reserveBottomWatermark:
+            settings.watermark && settings.watermarkPosition === "bottom",
+        }
+      )
       const blob = await canvas.convertToBlob({ type: "image/png" })
       results.push({
         data: await blob.arrayBuffer(),

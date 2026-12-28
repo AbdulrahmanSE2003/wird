@@ -23,6 +23,15 @@ describe("caption animation timing", () => {
       captionSchedule(separated, 1000, 3000, "crossfade")[0].visibleTo
     ).toBe(1)
   })
+  it("uses the QPC Hafs text for the Uthmanic font without changing timing", () => {
+    const withHafs = [{ ...verses[0], qpcText: "نص حفص" }, verses[1]]
+    const normal = captionSchedule(withHafs, 1000, 3000, "verse", "amiri")
+    const uthmani = captionSchedule(withHafs, 1000, 3000, "verse", "uthmani")
+    expect(normal[0].text).toBe("أ")
+    expect(uthmani[0].text).toBe("نص حفص")
+    expect(uthmani[0].from).toBe(normal[0].from)
+    expect(uthmani[1].text).toBe("ب")
+  })
   it("settles the rise and zoom animations before the verse ends", () => {
     const [layer] = captionSchedule(verses, 1000, 3000, "rise")
     expect(captionAppearance(layer, 0, "rise")?.offsetY).toBe(24)

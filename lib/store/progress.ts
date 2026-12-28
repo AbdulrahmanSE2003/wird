@@ -1,10 +1,15 @@
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
-import { getAsset } from "@/lib/creation/assets"
+import {
+  getAsset,
+  LOCAL_IMAGE_ID,
+  type LocalImage,
+} from "@/lib/creation/assets"
 import {
   DEFAULT_TEXT,
   DEFAULT_VIDEO,
   type TextSettings,
+  type TafsirData,
   type VideoSettings,
 } from "@/lib/creation/types"
 
@@ -19,13 +24,17 @@ type Progress = {
   hydrated: boolean
   recitationReady: boolean
   video: VideoSettings
+  localImage: LocalImage | null
+  tafsir: TafsirData | null
   text: TextSettings
   saveSelection: (selection: Selection) => void
   setRecitationReady: (ready: boolean) => void
   setHydrated: () => void
   reset: () => void
   setVideo: (changes: Partial<VideoSettings>) => void
+  setLocalImage: (image: LocalImage, duration: number) => void
   setText: (changes: Partial<TextSettings>) => void
+  setTafsir: (tafsir: TafsirData | null) => void
 }
 
 export const useProgressStore = create<Progress>()(
@@ -35,31 +44,68 @@ export const useProgressStore = create<Progress>()(
       hydrated: false,
       recitationReady: false,
       video: DEFAULT_VIDEO,
+      localImage: null,
+      tafsir: null,
       text: DEFAULT_TEXT,
       saveSelection: (selection) =>
-        set((state) => ({
-          selection,
-          recitationReady:
-            state.selection &&
+        set((state) => {
+          const same =
+            !!state.selection &&
             Object.keys(selection).every(
               (key) =>
                 selection[key as keyof Selection] ===
                 state.selection?.[key as keyof Selection]
             )
-              ? state.recitationReady
-              : false,
-        })),
+          return {
+            selection,
+            recitationReady: same ? state.recitationReady : false,
+            ...(same
+              ? {}
+              : {
+                  tafsir: null,
+                  text: { ...state.text, tafsirEnabled: false },
+                }),
+          }
+        }),
       setRecitationReady: (recitationReady) => set({ recitationReady }),
       setHydrated: () => set({ hydrated: true }),
       reset: () =>
-        set({
-          selection: null,
-          recitationReady: false,
-          video: DEFAULT_VIDEO,
-          text: DEFAULT_TEXT,
+        set((state) => {
+          if (state.localImage) URL.revokeObjectURL(state.localImage.url)
+          return {
+            selection: null,
+            recitationReady: false,
+            video: DEFAULT_VIDEO,
+            localImage: null,
+            tafsir: null,
+            text: DEFAULT_TEXT,
+          }
         }),
       setVideo: (changes) =>
-        set((state) => ({ video: { ...state.video, ...changes } })),
+        set((state) => {
+          const leavingImage =
+            changes.assetId && changes.assetId !== LOCAL_IMAGE_ID
+          if (leavingImage && state.localImage)
+            URL.revokeObjectURL(state.localImage.url)
+          return {
+            video: { ...state.video, ...changes },
+            ...(leavingImage ? { localImage: null } : {}),
+          }
+        }),
+      setLocalImage: (localImage, duration) =>
+        set((state) => {
+          if (state.localImage) URL.revokeObjectURL(state.localImage.url)
+          return {
+            localImage,
+            video: {
+              ...state.video,
+              assetId: LOCAL_IMAGE_ID,
+              start: 0,
+              end: duration,
+            },
+          }
+        }),
+      setTafsir: (tafsir) => set({ tafsir }),
       setText: (changes) =>
         set((state) => ({ text: { ...state.text, ...changes } })),
     }),
@@ -68,8 +114,16 @@ export const useProgressStore = create<Progress>()(
       skipHydration: true,
       partialize: (state) => ({
         selection: state.selection,
-        video: state.video,
-        text: state.text,
+        video:
+          state.video.assetId === LOCAL_IMAGE_ID
+            ? {
+                ...state.video,
+                assetId: DEFAULT_VIDEO.assetId,
+                start: DEFAULT_VIDEO.start,
+                end: DEFAULT_VIDEO.end,
+              }
+            : state.video,
+        text: { ...state.text, tafsirEnabled: false },
       }),
       merge: (persisted, current) => {
         const saved = persisted as
@@ -100,8 +154,15 @@ export const useProgressStore = create<Progress>()(
         return {
           ...current,
           selection: saved?.selection ?? null,
-          video,
-          text: { ...DEFAULT_TEXT, ...saved?.text },
+          video:
+            current.localImage && current.video.assetId === LOCAL_IMAGE_ID
+              ? current.video
+              : video,
+          text: {
+            ...DEFAULT_TEXT,
+            ...saved?.text,
+            tafsirEnabled: current.tafsir ? current.text.tafsirEnabled : false,
+          },
         }
       },
     }

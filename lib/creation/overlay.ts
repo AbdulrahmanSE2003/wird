@@ -1,13 +1,19 @@
 import type { TextSettings } from "./types"
 
-/** Draws one unmodified verse using the browser's Arabic shaping engine. */
+/** Draws verse and optional interpretation using the browser's Arabic shaping engine. */
 export function drawOverlay(
   canvas: HTMLCanvasElement | OffscreenCanvas,
   text: string | null,
   settings: TextSettings,
   logo?: CanvasImageSource,
   opacity = 1,
-  options: { clear?: boolean; scale?: number; offsetY?: number } = {}
+  options: {
+    clear?: boolean
+    scale?: number
+    offsetY?: number
+    tafsir?: string
+    reserveBottomWatermark?: boolean
+  } = {}
 ) {
   const ctx = canvas.getContext("2d") as
     CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null
@@ -26,6 +32,7 @@ export function drawOverlay(
     ctx.translate(-width / 2, -height / 2)
     const family = {
       amiri: '"Amiri Quran"',
+      uthmani: '"Uthmanic Hafs"',
       sans: '"Amiri"',
       naskh: '"Noto Naskh Arabic"',
       scheherazade: '"Scheherazade New"',
@@ -37,12 +44,13 @@ export function drawOverlay(
     let size = settings.size * scale
     let lines: string[] = []
     const maxWidth = width * 0.82
-    const maxHeight = height * 0.65
+    const maxHeight = height * (options.tafsir ? 0.38 : 0.65)
     do {
       ctx.font = `${settings.weight ?? 400} ${size}px ${family}`
       lines = []
       let line = ""
-      for (const word of text.split(/\s+/)) {
+      const verseText = settings.verseBrackets ? `﴿${text}﴾` : text
+      for (const word of verseText.split(/\s+/)) {
         const candidate = line ? `${line} ${word}` : word
         if (ctx.measureText(word).width > maxWidth)
           throw new Error("النص أطول من مساحة العرض المتاحة")
@@ -61,8 +69,11 @@ export function drawOverlay(
       )
     const lineHeight = size * 1.8
     const block = lines.length * lineHeight
-    const top =
-      settings.position === "top"
+    const top = options.tafsir
+      ? settings.position === "top"
+        ? height * 0.07
+        : (height - block) / 2
+      : settings.position === "top"
         ? height * 0.12
         : settings.position === "bottom"
           ? height * 0.88 - block
@@ -95,6 +106,64 @@ export function drawOverlay(
       ctx.fillText(item, x, top + lineHeight * (i + 0.5))
     )
     ctx.shadowBlur = 0
+    if (options.tafsir) {
+      const motionMargin = settings.preset === "rise" ? 24 * scale : 0
+      const tafsirBottom =
+        (options.reserveBottomWatermark
+          ? height * 0.94 - 20 * scale - height * 0.015
+          : height * 0.96) - motionMargin
+      const availableTop = Math.max(
+        height * 0.53,
+        top + block + lineHeight * 0.1 + height * 0.02
+      )
+      const availableHeight = tafsirBottom - availableTop
+      const innerWidth = width * 0.82
+      let tafsirSize = 22 * scale
+      let tafsirLines: string[] = []
+      do {
+        ctx.font = `400 ${tafsirSize}px "Noto Naskh Arabic"`
+        tafsirLines = []
+        let line = ""
+        for (const word of options.tafsir.split(/\s+/)) {
+          if (ctx.measureText(word).width > innerWidth)
+            throw new Error("نص التفسير أطول من مساحة العرض")
+          const next = line ? `${line} ${word}` : word
+          if (line && ctx.measureText(next).width > innerWidth) {
+            tafsirLines.push(line)
+            line = word
+          } else line = next
+        }
+        if (line) tafsirLines.push(line)
+        if ((tafsirLines.length + 0.5) * tafsirSize * 1.55 <= availableHeight)
+          break
+        tafsirSize -= scale
+      } while (tafsirSize >= 18 * scale)
+      if (tafsirSize < 18 * scale)
+        throw new Error(
+          "التفسير طويل على مساحة الفيديو؛ اختر أبعادًا أطول أو أوقف عرض التفسير"
+        )
+      const tafsirLineHeight = tafsirSize * 1.55
+      const boxHeight = (tafsirLines.length + 0.5) * tafsirLineHeight
+      const tafsirTop = tafsirBottom - boxHeight
+      if (settings.tafsirBackground ?? true) {
+        ctx.save()
+        ctx.globalAlpha *= (settings.tafsirBackgroundOpacity ?? 78) / 100
+        ctx.fillStyle = settings.tafsirBackgroundColor ?? "#000000"
+        ctx.fillRect(width * 0.05, tafsirTop, width * 0.9, boxHeight)
+        ctx.restore()
+      }
+      ctx.textAlign = "right"
+      ctx.textBaseline = "top"
+      ctx.fillStyle = settings.tafsirColor ?? "#ffffff"
+      ctx.font = `400 ${tafsirSize}px "Noto Naskh Arabic"`
+      tafsirLines.forEach((line, index) =>
+        ctx.fillText(
+          line,
+          width * 0.91,
+          tafsirTop + tafsirLineHeight * (index + 0.25)
+        )
+      )
+    }
     ctx.restore()
   }
   if (settings.watermark) {

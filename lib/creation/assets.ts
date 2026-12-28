@@ -1577,3 +1577,26 @@ export const MEDIA_ASSETS: MediaAsset[] = [
 ]
 export const getAsset = (id: string) =>
   MEDIA_ASSETS.find((asset) => asset.id === id)
+
+/** A browser-only image; its object URL is never persisted. */
+export type LocalImage = {
+  url: string
+  mimeType: "image/jpeg" | "image/png" | "image/webp"
+}
+export const LOCAL_IMAGE_ID = "local-image"
+export function resolveAsset(
+  id: string,
+  image?: LocalImage | null
+): MediaAsset | undefined {
+  if (id === LOCAL_IMAGE_ID) {
+    if (!image || !image.url.startsWith("blob:")) return undefined
+    return {
+      id,
+      label: "صورتك",
+      category: "islamic",
+      type: "image",
+      src: image.url,
+    }
+  }
+  return getAsset(id)
+}

@@ -82,10 +82,10 @@ export async function qfFetch<T>(
 
   let lastErr: unknown;
   for (let attempt = 0; attempt <= retries; attempt++) {
-    const token = await getAccessToken(scopes);
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(new Error(`QF request timeout after ${timeoutMs}ms`)), timeoutMs);
     try {
+      const token = await getAccessToken(scopes);
       const res = await fetch(url, {
         method: opts.method ?? "GET",
         headers: {

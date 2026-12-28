@@ -18,3 +18,16 @@ export function cssBackgroundFilter(filter: VideoSettings["filter"]) {
           ? "saturate(0.7)"
           : "none"
 }
+
+/** CSS requires `none` to stand alone; combine only actual filter functions. */
+export function cssBackgroundEffects(
+  filter: VideoSettings["filter"],
+  blur: number
+) {
+  const color = cssBackgroundFilter(filter)
+  const parts = [
+    color === "none" ? "" : color,
+    blur > 0 ? `blur(${blur}px)` : "",
+  ].filter(Boolean)
+  return parts.join(" ") || "none"
+}

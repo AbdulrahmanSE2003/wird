@@ -1,3 +1,5 @@
+import type { LocalImage } from "./assets"
+
 export type Ratio = "9:16" | "16:9" | "1:1"
 export type VideoSettings = {
   assetId: string
@@ -15,8 +17,15 @@ export type VideoSettings = {
 }
 export type TextSettings = {
   enabled: boolean
+  tafsirEnabled?: boolean
+  tafsirColor?: string
+  tafsirBackground?: boolean
+  tafsirBackgroundColor?: string
+  tafsirBackgroundOpacity?: number
+  verseBrackets?: boolean
   font:
     | "amiri"
+    | "uthmani"
     | "sans"
     | "naskh"
     | "scheherazade"
@@ -39,6 +48,7 @@ export type TextSettings = {
 export type Verse = {
   verseNumber: number
   text: string
+  qpcText?: string | null
   fromMs: number
   toMs: number
 }
@@ -47,6 +57,11 @@ export type RecitationData = {
   chapterId: number
   chapterName: string
   reciterName?: string
+  chapterInfo?: {
+    versesCount: number
+    revelationPlace: string | null
+    revelationOrder: number | null
+  }
   from: number
   to: number
   audioUrl: string
@@ -54,10 +69,20 @@ export type RecitationData = {
   endMs: number
   verses: Verse[]
 }
+export type TafsirData = {
+  chapterId: number
+  from: number
+  to: number
+  resourceId: 16
+  name: string
+  verses: Array<{ verseNumber: number; text: string }>
+}
 export type Composition = {
   recitation: RecitationData
   video: VideoSettings
   text: TextSettings
+  localImage?: LocalImage | null
+  tafsir?: TafsirData | null
 }
 export const RESOLUTIONS: Record<Ratio, { width: number; height: number }> = {
   "9:16": { width: 720, height: 1280 },
@@ -92,6 +117,12 @@ export const DEFAULT_VIDEO: VideoSettings = {
 }
 export const DEFAULT_TEXT: TextSettings = {
   enabled: true,
+  tafsirEnabled: false,
+  tafsirColor: "#ffffff",
+  tafsirBackground: true,
+  tafsirBackgroundColor: "#000000",
+  tafsirBackgroundOpacity: 78,
+  verseBrackets: false,
   font: "amiri",
   preset: "verse",
   size: 48,

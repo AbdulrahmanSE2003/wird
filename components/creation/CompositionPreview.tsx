@@ -6,9 +6,10 @@ import { Slider } from "@/components/ui/slider"
 import { Pause, Play } from "lucide-react"
 import Image from "next/image"
 import { useProgressStore } from "@/lib/store/progress"
-import { getAsset } from "@/lib/creation/assets"
+import { matchesTafsir } from "@/lib/creation/tafsir"
+import { resolveAsset } from "@/lib/creation/assets"
 import {
-  cssBackgroundFilter,
+  cssBackgroundEffects,
   endingFadeLevel,
 } from "@/lib/creation/visual-effects"
 import { drawOverlay } from "@/lib/creation/overlay"
@@ -19,6 +20,7 @@ let resources: Promise<HTMLImageElement> | undefined
 function loadResources() {
   return (resources ??= Promise.all([
     document.fonts.load('48px "Amiri Quran"'),
+    document.fonts.load('48px "Uthmanic Hafs"'),
     document.fonts.load('48px "Amiri"'),
     document.fonts.load('48px "Noto Naskh Arabic"'),
     document.fonts.load('48px "Scheherazade New"'),
@@ -56,7 +58,9 @@ export default function CompositionPreview({
 }) {
   const video = useProgressStore((state) => state.video)
   const text = useProgressStore((state) => state.text)
-  const asset = getAsset(video.assetId)
+  const localImage = useProgressStore((state) => state.localImage)
+  const tafsir = useProgressStore((state) => state.tafsir)
+  const asset = resolveAsset(video.assetId, localImage)
   const audioRef = useRef<HTMLAudioElement>(null)
   const bgRef = useRef<HTMLVideoElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -84,10 +88,11 @@ export default function CompositionPreview({
               recitation.verses,
               recitation.startMs,
               recitation.endMs,
-              text.preset ?? "verse"
+              text.preset ?? "verse",
+              text.font
             )
             let clear = true
-            for (const layer of schedule) {
+            for (const [index, layer] of schedule.entries()) {
               const appearance = captionAppearance(
                 layer,
                 time,
@@ -100,7 +105,17 @@ export default function CompositionPreview({
                 { ...text, watermark: false },
                 undefined,
                 appearance.opacity,
-                { clear, scale: appearance.scale, offsetY: appearance.offsetY }
+                {
+                  clear,
+                  scale: appearance.scale,
+                  offsetY: appearance.offsetY,
+                  reserveBottomWatermark:
+                    text.watermark && text.watermarkPosition === "bottom",
+                  tafsir:
+                    text.tafsirEnabled && matchesTafsir(tafsir, recitation)
+                      ? tafsir.verses[index]?.text
+                      : undefined,
+                }
               )
               clear = false
             }
@@ -126,6 +141,8 @@ export default function CompositionPreview({
     recitation.verses,
     recitation.startMs,
     recitation.endMs,
+    recitation,
+    tafsir,
   ])
 
   useEffect(() => {
@@ -224,7 +241,7 @@ export default function CompositionPreview({
             preload="metadata"
             className="absolute inset-0 h-full w-full rounded-xl"
             style={{
-              filter: `${cssBackgroundFilter(video.filter)} blur(${video.blur ?? 0}px)`,
+              filter: cssBackgroundEffects(video.filter, video.blur ?? 0),
               objectFit: video.fit,
               objectPosition: `${video.x}% ${video.y}%`,
             }}
@@ -238,7 +255,7 @@ export default function CompositionPreview({
               unoptimized
               sizes="(max-width: 640px) 100vw, 400px"
               style={{
-                filter: `${cssBackgroundFilter(video.filter)} blur(${video.blur ?? 0}px)`,
+                filter: cssBackgroundEffects(video.filter, video.blur ?? 0),
                 objectFit: video.fit,
                 objectPosition: `${video.x}% ${video.y}%`,
               }}
