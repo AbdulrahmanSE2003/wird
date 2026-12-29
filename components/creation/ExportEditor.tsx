@@ -7,8 +7,10 @@ import { clearCompletedProgress, useProgressStore } from "@/lib/store/progress"
 import { creationFilename } from "@/lib/creation/filename"
 import { LOCAL_IMAGE_ID, resolveAsset } from "@/lib/creation/assets"
 import { outputResolution, type RecitationData } from "@/lib/creation/types"
+import { prepareCompletionSound } from "@/lib/creation/completion-sound"
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
+import { Switch } from "@/components/ui/switch"
 import CompositionPreview from "./CompositionPreview"
 import ExportWaitingRoom from "./ExportWaitingRoom"
 
@@ -26,6 +28,7 @@ export default function ExportEditor({
     [resultUrl, setResultUrl] = useState("")
   const [busy, setBusy] = useState(false)
   const [notifyReady, setNotifyReady] = useState(false)
+  const [soundEnabled, setSoundEnabled] = useState(true)
   const [downloaded, setDownloaded] = useState(false)
   const localImage = useProgressStore((s) => s.localImage)
   const tafsir = useProgressStore((s) => s.tafsir)
@@ -35,6 +38,7 @@ export default function ExportEditor({
   )
   const toastRef = useRef<string | number | null>(null)
   const jobRef = useRef<Job | null>(null)
+  const soundRef = useRef<ReturnType<typeof prepareCompletionSound>>(null)
   const urlRef = useRef<string | null>(null)
   const alive = useRef(true)
   useEffect(() => {
@@ -42,6 +46,7 @@ export default function ExportEditor({
     return () => {
       alive.current = false
       jobRef.current?.cancel()
+      soundRef.current?.dispose()
       if (toastRef.current !== null) toast.dismiss(toastRef.current)
       if (urlRef.current) URL.revokeObjectURL(urlRef.current)
     }
@@ -87,6 +92,10 @@ export default function ExportEditor({
   }
   const render = async () => {
     if (jobRef.current) return
+    soundRef.current?.dispose()
+    const sound = soundEnabled ? prepareCompletionSound() : null
+    soundRef.current = sound
+    let finished = false
     let cancelled = false
     jobRef.current = {
       cancel: () => {
@@ -150,6 +159,8 @@ export default function ExportEditor({
       setCompletedVideo(video)
       setFraction(1)
       setStage("اكتمل التصدير")
+      finished = true
+      sound?.play()
       if (
         notifyReady &&
         "Notification" in window &&
@@ -194,6 +205,7 @@ export default function ExportEditor({
         }
       }
     } finally {
+      if (!finished) sound?.dispose()
       jobRef.current = null
       if (alive.current) setBusy(false)
     }
@@ -236,6 +248,16 @@ export default function ExportEditor({
               <dd>24 fps</dd>
             </div>
             <div className="flex justify-between">
+              <dt>حجم الملف والتفاصيل</dt>
+              <dd>
+                {summaryVideo.compression === "small"
+                  ? "حجم أصغر"
+                  : summaryVideo.compression === "detail"
+                    ? "تفاصيل أكثر"
+                    : "متوازن"}
+              </dd>
+            </div>
+            <div className="flex justify-between">
               <dt>المدة</dt>
               <dd>
                 {((recitation.endMs - recitation.startMs) / 1000).toFixed(1)}{" "}
@@ -253,37 +275,94 @@ export default function ExportEditor({
           {!busy && !resultUrl && (
             <div className="space-y-2">
               <div className="flex items-center gap-1">
-                <p className="text-sm font-medium">جودة الفيديو</p>
-                <HelpTip label="جودة الفيديو">
-                  الجودة الأعلى أوضح. خيار أسرع وحجم أصغر يقلل أبعاد الفيديو
-                  ليخفف وقت التصدير وحجم الملف، وقد تختلف النتيجة حسب جهازك.
+                <p className="text-sm font-medium">دقة الفيديو</p>
+                <HelpTip label="دقة الفيديو">
+                  الدقة الأعلى أوضح، والدقة الأقل تحتاج موارد أقل غالبًا.
                 </HelpTip>
               </div>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  type="button"
-                  variant={
-                    (video.quality ?? "standard") === "standard"
-                      ? "default"
-                      : "outline"
-                  }
-                  onClick={() => setVideo({ quality: "standard" })}
-                >
-                  جودة أعلى
-                </Button>
-                <Button
-                  type="button"
-                  variant={video.quality === "quick" ? "default" : "outline"}
-                  onClick={() => setVideo({ quality: "quick" })}
-                >
-                  أسرع وحجم أصغر
-                </Button>
+              <div
+                className="grid grid-cols-1 gap-2 sm:grid-cols-3"
+                role="group"
+                aria-label="دقة الفيديو"
+              >
+                {(
+                  [
+                    ["quick", "خفيفة"],
+                    ["balanced", "متوازنة"],
+                    ["standard", "أعلى"],
+                  ] as const
+                ).map(([quality, label]) => {
+                  const size = outputResolution(video.ratio, quality)
+                  return (
+                    <button
+                      key={quality}
+                      type="button"
+                      aria-pressed={(video.quality ?? "standard") === quality}
+                      onClick={() => setVideo({ quality })}
+                      className="rounded-lg border border-border bg-background px-3 py-2 text-right text-sm transition-colors duration-200 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:border-primary aria-pressed:bg-primary/10"
+                    >
+                      <span className="block font-medium">{label}</span>
+                      <span
+                        dir="ltr"
+                        className="mt-1 block text-xs text-muted-foreground"
+                      >
+                        {size.width} × {size.height}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+              <div className="flex items-center gap-1 pt-2">
+                <p className="text-sm font-medium">حجم الملف والتفاصيل</p>
+                <HelpTip label="حجم الملف والتفاصيل">
+                  اختيار تفاصيل أكثر يقلل ضغط الفيديو، فيكون الملف غالبًا أكبر.
+                  يختلف الحجم والوقت حسب المقطع والجهاز.
+                </HelpTip>
+              </div>
+              <div
+                className="flex flex-wrap gap-2"
+                role="group"
+                aria-label="حجم الملف والتفاصيل"
+              >
+                {(
+                  [
+                    ["small", "حجم أصغر"],
+                    ["balanced", "متوازن"],
+                    ["detail", "تفاصيل أكثر"],
+                  ] as const
+                ).map(([compression, label]) => (
+                  <Button
+                    key={compression}
+                    type="button"
+                    size="sm"
+                    aria-pressed={
+                      (video.compression ?? "balanced") === compression
+                    }
+                    variant={
+                      (video.compression ?? "balanced") === compression
+                        ? "default"
+                        : "outline"
+                    }
+                    onClick={() => setVideo({ compression })}
+                  >
+                    {label}
+                  </Button>
+                ))}
               </div>
               <p className="text-xs leading-5 text-muted-foreground">
-                الخيار الأسرع يخرج بمقاس أصغر، وقد يظل التصدير عدة دقائق حسب
-                الجهاز.
+                مدة التصدير وحجم الملف يعتمدان على طول المقطع وقدرات جهازك.
               </p>
             </div>
+          )}
+          {!busy && !resultUrl && (
+            <label className="flex cursor-pointer items-center justify-between gap-4 rounded-lg border p-3 text-sm">
+              <span>صوت عند اكتمال التصدير</span>
+              <Switch
+                checked={soundEnabled}
+                onCheckedChange={setSoundEnabled}
+                aria-label="صوت عند اكتمال التصدير"
+              />
+            </label>
           )}
           {!notifyReady && !busy && !resultUrl && (
             <Button
@@ -334,45 +413,51 @@ export default function ExportEditor({
             >
               إلغاء التصدير
             </Button>
-          ) : (
+          ) : !resultUrl ? (
             <Button type="button" onClick={render} className="w-full">
               {error ? "إعادة المحاولة" : "تصدير MP4"}
             </Button>
-          )}
+          ) : null}
         </section>
       </div>
-      {resultUrl ? (
-        <section className="h-fit space-y-4 rounded-xl border bg-card p-5">
-          <div>
-            <h3 className="font-semibold">مقطعك جاهز</h3>
-            <p className="mt-1 text-sm text-muted-foreground">
-              شاهده قبل المشاركة، ثم نزّله على جهازك.
-            </p>
-          </div>
-          <video
-            src={resultUrl}
-            controls
-            playsInline
-            className="mx-auto max-h-[480px] w-full rounded-md bg-black"
+      <div className="min-w-0 space-y-4">
+        {resultUrl ? (
+          <section className="h-fit space-y-4 rounded-xl border bg-card p-5">
+            <div>
+              <h3 className="font-semibold">مقطعك جاهز</h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                شاهده قبل المشاركة، ثم نزّله على جهازك.
+              </p>
+            </div>
+            <video
+              src={resultUrl}
+              controls
+              playsInline
+              className="mx-auto max-h-[480px] w-full rounded-md bg-black"
+            />
+            <Button asChild className="w-full">
+              <a
+                href={resultUrl}
+                download={fileName}
+                onClick={() => setDownloaded(true)}
+              >
+                تنزيل الفيديو
+              </a>
+            </Button>
+            <Button asChild variant="outline" className="w-full">
+              <Link href="/create/recitation">إنشاء مقطع جديد</Link>
+            </Button>
+          </section>
+        ) : !busy ? (
+          <CompositionPreview recitation={recitation} />
+        ) : null}
+        {(busy || resultUrl) && (
+          <ExportWaitingRoom
+            recitation={recitation}
+            completed={Boolean(resultUrl)}
           />
-          <Button asChild className="w-full">
-            <a
-              href={resultUrl}
-              download={fileName}
-              onClick={() => setDownloaded(true)}
-            >
-              تنزيل الفيديو
-            </a>
-          </Button>
-          <Button asChild variant="outline" className="w-full">
-            <Link href="/create/recitation">إنشاء مقطع جديد</Link>
-          </Button>
-        </section>
-      ) : busy ? (
-        <ExportWaitingRoom recitation={recitation} />
-      ) : (
-        <CompositionPreview recitation={recitation} />
-      )}
+        )}
+      </div>
     </div>
   )
 }

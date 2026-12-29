@@ -7,11 +7,10 @@ export type VideoSettings = {
   fit: "cover" | "contain"
   x: number
   y: number
-  start: number
-  end: number
   filter: "none" | "muted" | "mono" | "vivid" | "soft"
   blur: number
-  quality: "standard" | "quick"
+  quality: "standard" | "balanced" | "quick"
+  compression?: "small" | "balanced" | "detail"
   overlayColor: string
   overlayOpacity: number
 }
@@ -94,12 +93,17 @@ export function outputResolution(
   quality: VideoSettings["quality"]
 ) {
   const base = RESOLUTIONS[ratio]
-  return quality === "quick"
-    ? {
-        width: Math.round(base.width * 0.75),
-        height: Math.round(base.height * 0.75),
-      }
-    : base
+  const scale = quality === "quick" ? 0.75 : quality === "balanced" ? 0.875 : 1
+  return {
+    width: Math.round(base.width * scale),
+    height: Math.round(base.height * scale),
+  }
+}
+
+export function outputCrf(
+  compression: NonNullable<VideoSettings["compression"]>
+) {
+  return { small: 30, balanced: 27, detail: 23 }[compression]
 }
 export const DEFAULT_VIDEO: VideoSettings = {
   assetId: "image-islamic-dark_mushaf",
@@ -107,11 +111,10 @@ export const DEFAULT_VIDEO: VideoSettings = {
   fit: "cover",
   x: 50,
   y: 50,
-  start: 0,
-  end: 10,
   filter: "none",
   blur: 0,
   quality: "standard",
+  compression: "balanced",
   overlayColor: "#000000",
   overlayOpacity: 0,
 }

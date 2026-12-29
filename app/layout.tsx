@@ -1,7 +1,8 @@
 import type { Metadata } from "next"
-import { IBM_Plex_Sans_Arabic, Amiri } from "next/font/google"
+import { Amiri, IBM_Plex_Sans_Arabic } from "next/font/google"
 
 import "./globals.css"
+import "lenis/dist/lenis.css"
 import "@fontsource/amiri-quran/arabic-400.css"
 import "@fontsource/amiri/arabic-400.css"
 import "@fontsource/noto-naskh-arabic/arabic-400.css"
@@ -23,6 +24,7 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 import { SiteChrome } from "@/components/layout/site-chrome"
 import { AppToaster } from "@/components/layout/app-toaster"
+import SmoothScroll from "@/components/SmoothScroll"
 
 const ibmPlexSansArabic = IBM_Plex_Sans_Arabic({
   subsets: ["arabic", "latin"],
@@ -64,7 +66,7 @@ export default function RootLayout({
         <ThemeProvider defaultTheme="light" enableSystem={false}>
           <TooltipProvider delayDuration={300}>
             <SiteChrome position="header" />
-            <main>{children}</main>
+            <SmoothScroll>{children}</SmoothScroll>
             <SiteChrome position="footer" />
             <AppToaster />
           </TooltipProvider>

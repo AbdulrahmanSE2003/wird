@@ -67,7 +67,7 @@ describe("saved recitation progress", () => {
     try {
       useProgressStore
         .getState()
-        .setLocalImage({ url: "blob:first", mimeType: "image/png" }, 9)
+        .setLocalImage({ url: "blob:first", mimeType: "image/png" })
       const saved = JSON.stringify(setItem.mock.calls.at(-1))
       expect(saved).not.toContain("blob:first")
       expect(saved).not.toContain("local-image")
@@ -80,7 +80,7 @@ describe("saved recitation progress", () => {
       ).toBe("local-image")
       useProgressStore
         .getState()
-        .setLocalImage({ url: "blob:second", mimeType: "image/jpeg" }, 9)
+        .setLocalImage({ url: "blob:second", mimeType: "image/jpeg" })
       expect(revoke).toHaveBeenCalledWith("blob:first")
       useProgressStore
         .getState()
@@ -89,7 +89,7 @@ describe("saved recitation progress", () => {
       expect(useProgressStore.getState().localImage).toBeNull()
       useProgressStore
         .getState()
-        .setLocalImage({ url: "blob:third", mimeType: "image/webp" }, 9)
+        .setLocalImage({ url: "blob:third", mimeType: "image/webp" })
       clearCompletedProgress()
       expect(revoke).toHaveBeenCalledWith("blob:third")
       expect(useProgressStore.getState().localImage).toBeNull()
@@ -113,20 +113,27 @@ describe("saved recitation progress", () => {
       useProgressStore
         .getState()
         .saveSelection({ reciterId: "2", chapterId: "1", from: 1, to: 1 })
-      useProgressStore
-        .getState()
-        .setTafsir({
-          chapterId: 1,
-          from: 1,
-          to: 1,
-          resourceId: 16,
-          name: "التفسير الميسر",
-          verses: [{ verseNumber: 1, text: "نص التفسير" }],
-        })
+      useProgressStore.getState().setTafsir({
+        chapterId: 1,
+        from: 1,
+        to: 1,
+        resourceId: 16,
+        name: "التفسير الميسر",
+        verses: [{ verseNumber: 1, text: "نص التفسير" }],
+      })
       useProgressStore.getState().setText({ tafsirEnabled: true })
       const saved = JSON.stringify(setItem.mock.calls.at(-1))
       expect(saved).not.toContain("نص التفسير")
       expect(saved).toContain('"tafsirEnabled":false')
+      useProgressStore.getState().setRecitationReady(true)
+      useProgressStore
+        .getState()
+        .saveSelection({ reciterId: "3", chapterId: "1", from: 1, to: 1 })
+      expect(useProgressStore.getState().tafsir?.verses[0].text).toBe(
+        "نص التفسير"
+      )
+      expect(useProgressStore.getState().text.tafsirEnabled).toBe(true)
+      expect(useProgressStore.getState().recitationReady).toBe(false)
       useProgressStore
         .getState()
         .saveSelection({ reciterId: "2", chapterId: "1", from: 1, to: 2 })
@@ -158,7 +165,8 @@ describe("saved recitation progress", () => {
         "image-islamic-dark_mushaf"
       )
       expect(useProgressStore.getState().video.ratio).toBe("1:1")
-      expect(useProgressStore.getState().video.start).toBe(0)
+      expect(useProgressStore.getState().video).not.toHaveProperty("start")
+      expect(useProgressStore.getState().video).not.toHaveProperty("end")
     } finally {
       useProgressStore.persist.setOptions({ storage: oldStorage })
     }
@@ -180,7 +188,8 @@ describe("saved recitation progress", () => {
       expect(useProgressStore.getState().video.assetId).toBe(
         "video-peace-cloudy_mountain"
       )
-      expect(useProgressStore.getState().video.end).toBeLessThan(100)
+      expect(useProgressStore.getState().video).not.toHaveProperty("start")
+      expect(useProgressStore.getState().video).not.toHaveProperty("end")
     } finally {
       useProgressStore.persist.setOptions({ storage: oldStorage })
     }

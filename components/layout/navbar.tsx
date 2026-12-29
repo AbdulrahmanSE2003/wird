@@ -33,7 +33,7 @@ export function Navbar() {
                 key={i}
                 href={l.href}
                 className={cn(
-                  "hidden rounded-sm text-[14px] leading-5 font-medium text-on-surface-variant transition-colors duration-150 hover:text-on-surface focus:outline-0 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none sm:inline-flex",
+                  "hidden rounded-sm text-[14px] leading-5 font-medium text-on-surface-variant transition-colors duration-200 ease-out hover:text-on-surface focus:outline-0 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none motion-reduce:transition-none sm:inline-flex",
                   isActive ? "text-on-surface" : ""
                 )}
               >
@@ -44,7 +44,7 @@ export function Navbar() {
           <ThemeToggle />
           <Link
             href="/create/recitation"
-            className="inline-flex items-center justify-center gap-2 rounded-md bg-primary px-5 py-2.5 text-[14px] leading-5 font-semibold text-primary-foreground transition-opacity duration-150 hover:opacity-95 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none"
+            className="inline-flex items-center justify-center gap-2 rounded-md bg-primary px-5 py-2.5 text-[14px] leading-5 font-semibold text-primary-foreground transition-opacity duration-200 ease-out hover:opacity-95 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none motion-reduce:transition-none"
           >
             ابدأ إنشاء فيديو
           </Link>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { outputResolution, type RecitationData } from "./types"
+import { outputCrf, outputResolution, type RecitationData } from "./types"
 import { creationFilename } from "./filename"
 
 describe("export options", () => {
@@ -16,6 +16,16 @@ describe("export options", () => {
       width: 720,
       height: 720,
     })
+    expect(outputResolution("9:16", "balanced")).toEqual({
+      width: 630,
+      height: 1120,
+    })
+    expect(outputResolution("16:9", "balanced")).toEqual({
+      width: 1120,
+      height: 630,
+    })
+    expect(outputCrf("small")).toBeGreaterThan(outputCrf("balanced"))
+    expect(outputCrf("detail")).toBeLessThan(outputCrf("balanced"))
   })
   it("names the download using the selected surah, reader and verses", () => {
     const recitation = {

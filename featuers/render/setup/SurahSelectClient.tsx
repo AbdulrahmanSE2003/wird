@@ -55,7 +55,10 @@ export function SurahSelectClient({
       params.delete("from")
       params.delete("to")
       const reciterId = params.get("reciterId")
-      if (reciterId) useProgressStore.getState().saveSelection({ reciterId, chapterId: value, from: 1, to: 1 })
+      if (reciterId)
+        useProgressStore
+          .getState()
+          .saveSelection({ reciterId, chapterId: value, from: 1, to: 1 })
       navigate("chapter", () => router.push(`${pathname}?${params.toString()}`))
     },
     [pathname, router, searchParams, navigate]
@@ -90,6 +93,11 @@ export function SurahSelectClient({
           </SelectGroup>
         </SelectContent>
       </Select>
+      {selectedChapterId && !currentValue && (
+        <p role="alert" className="text-sm text-muted-foreground">
+          السورة المختارة غير متاحة لهذا القارئ، اختر سورة أخرى.
+        </p>
+      )}
     </div>
   )
 }

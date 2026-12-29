@@ -66,7 +66,7 @@ export default function AboutPage() {
         <div className="pt-2">
           <Link
             href="/create/recitation"
-            className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-primary px-6 py-3.5 text-[14px] leading-5 font-semibold text-primary-foreground transition-opacity duration-150 hover:opacity-95 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none sm:w-auto sm:py-3"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-primary px-6 py-3.5 text-[14px] leading-5 font-semibold text-primary-foreground transition-opacity duration-200 ease-out hover:opacity-95 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none motion-reduce:transition-none sm:w-auto sm:py-3"
           >
             <span>ابدأ إنشاء فيديو</span>
             <ArrowLeft className="size-[18px]" aria-hidden="true" />

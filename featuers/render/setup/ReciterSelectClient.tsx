@@ -47,10 +47,18 @@ export function ReciterSelectClient({
     (value: string) => {
       const params = new URLSearchParams(searchParams.toString())
       params.set("reciterId", value)
-      params.delete("chapterId")
-      params.delete("from")
-      params.delete("to")
-      useProgressStore.getState().saveSelection({ reciterId: value, chapterId: "", from: 1, to: 1 })
+      const current = useProgressStore.getState().selection
+      const chapterId = params.get("chapterId") ?? ""
+      useProgressStore.getState().saveSelection({
+        reciterId: value,
+        chapterId,
+        from:
+          Number(params.get("from")) ||
+          (current?.chapterId === chapterId ? current.from : 1),
+        to:
+          Number(params.get("to")) ||
+          (current?.chapterId === chapterId ? current.to : 4),
+      })
       navigate("reciter", () => router.push(`${pathname}?${params.toString()}`))
     },
     [searchParams, pathname, router, navigate]

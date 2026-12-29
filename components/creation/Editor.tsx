@@ -28,6 +28,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import CompositionPreview from "./CompositionPreview"
+import PresetManager from "./PresetManager"
 
 const card = "space-y-4 rounded-xl border bg-card p-5"
 function Choice({
@@ -165,8 +166,7 @@ export function VideoEditor({ recitation }: { recitation: RecitationData }) {
     setVideo = useProgressStore((s) => s.setVideo)
   const localImage = useProgressStore((s) => s.localImage)
   const setLocalImage = useProgressStore((s) => s.setLocalImage)
-  const asset = resolveAsset(video.assetId, localImage),
-    duration = (recitation.endMs - recitation.startMs) / 1000
+  const asset = resolveAsset(video.assetId, localImage)
   const [imageError, setImageError] = useState("")
   const [validatingImage, setValidatingImage] = useState(false)
   const uploadVersion = useRef(0)
@@ -201,13 +201,10 @@ export function VideoEditor({ recitation }: { recitation: RecitationData }) {
         image.src = temporaryUrl
       })
       if (version !== uploadVersion.current) return
-      setLocalImage(
-        {
-          url: URL.createObjectURL(file),
-          mimeType: file.type as LocalImage["mimeType"],
-        },
-        Math.min(150, Math.max(0.1, duration))
-      )
+      setLocalImage({
+        url: URL.createObjectURL(file),
+        mimeType: file.type as LocalImage["mimeType"],
+      })
       setMediaType("image")
     } catch {
       if (version === uploadVersion.current)
@@ -217,34 +214,23 @@ export function VideoEditor({ recitation }: { recitation: RecitationData }) {
       if (version === uploadVersion.current) setValidatingImage(false)
     }
   }
-  const max =
-    asset?.type === "video" ? (asset.duration ?? 0) : Math.max(1, duration)
   const [mediaType, setMediaType] = useState<"image" | "video">(
     asset?.type ?? "image"
   )
   const [openCategory, setOpenCategory] = useState<MediaCategory | null>(
     asset?.category ?? "islamic"
   )
-  const shownEnd = Math.min(video.end, max)
   const choose = (id: string) => {
     uploadVersion.current++
     setValidatingImage(false)
     setImageError("")
     const a = getAsset(id)
-    if (a)
-      setVideo({
-        assetId: id,
-        start: 0,
-        end: Math.min(
-          a.duration ?? duration,
-          duration,
-          a.type === "video" ? 10 : duration
-        ),
-      })
+    if (a) setVideo({ assetId: id })
   }
   return (
     <div className="grid gap-5 lg:grid-cols-2">
       <div className="space-y-4">
+        <PresetManager recitation={recitation} />
         <section className={card}>
           <h3 className="font-semibold">قوالب جاهزة</h3>
           <p className="text-xs text-muted-foreground">
@@ -392,7 +378,10 @@ export function VideoEditor({ recitation }: { recitation: RecitationData }) {
               الفيديوهات
             </Button>
           </div>
-          <div className="max-h-96 space-y-2 overflow-y-auto pr-1">
+          <div
+            data-lenis-prevent=""
+            className="max-h-96 space-y-2 overflow-y-auto overscroll-contain pr-1"
+          >
             {(Object.keys(MEDIA_CATEGORIES) as MediaCategory[]).map(
               (category) => {
                 const items = MEDIA_ASSETS.filter(
@@ -553,42 +542,6 @@ export function VideoEditor({ recitation }: { recitation: RecitationData }) {
             onChange={(y) => setVideo({ y })}
           />
         </section>
-        <section className={card}>
-          <h3 className="font-semibold">مقطع الخلفية</h3>
-          <p className="text-xs text-muted-foreground">
-            {asset?.type === "video"
-              ? `مدة الفيديو ${max.toFixed(1)} ثانية. يُكرر المقطع المحدد حتى تنتهي التلاوة.`
-              : "تُكرر الصورة الثابتة حتى تنتهي التلاوة."}
-          </p>
-          <Range
-            label={`البداية: ${video.start.toFixed(1)} ث`}
-            help="حدد الجزء الذي يبدأ منه فيديو الخلفية. يُكرر الجزء المختار حتى تنتهي التلاوة."
-            disabled={asset?.type !== "video"}
-            max={Math.max(0, max - 0.1)}
-            step={0.1}
-            value={Math.min(video.start, Math.max(0, max - 0.1))}
-            onChange={(start) =>
-              setVideo({ start, end: Math.max(start + 0.1, video.end) })
-            }
-          />
-          <Range
-            label={`${asset?.type === "image" ? "مدة الصورة" : "النهاية"}: ${shownEnd.toFixed(1)} ث`}
-            min={0.1}
-            max={max}
-            step={0.1}
-            value={shownEnd}
-            onChange={(end) =>
-              setVideo({
-                end,
-                start: Math.min(video.start, Math.max(0, end - 0.1)),
-              })
-            }
-          />
-          <p className="text-xs text-muted-foreground">
-            مدة المقطع المختار: {Math.max(0, shownEnd - video.start).toFixed(1)}{" "}
-            ث • مدة التلاوة: {duration.toFixed(1)} ث
-          </p>
-        </section>
       </div>
       <CompositionPreview recitation={recitation} />
     </div>
@@ -682,6 +635,7 @@ export function StylingEditor({ recitation }: { recitation: RecitationData }) {
   return (
     <div className="grid gap-5 lg:grid-cols-2">
       <div className="space-y-4">
+        <PresetManager recitation={recitation} />
         <section className={card}>
           <h3 className="font-semibold">النص القرآني</h3>
           <Toggle

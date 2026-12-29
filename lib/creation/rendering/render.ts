@@ -1,4 +1,4 @@
-import type { Composition } from "../types"
+import { outputCrf, type Composition } from "../types"
 import { validateComposition } from "../validate"
 import { endingFadeDuration } from "../visual-effects"
 import { captionSchedule } from "../captions"
@@ -175,12 +175,17 @@ export function createRenderJob(
       overlayReject = null
       if (controller.signal.aborted) throw new Error("تم إلغاء التصدير")
       const args: string[] = []
+      if (asset.type === "video") args.push("-stream_loop", "-1")
       args.push(
         "-an",
+        "-t",
+        String(duration),
         "-i",
         backgroundFile,
         "-ss",
         String(recitation.startMs / 1000),
+        "-t",
+        String(duration),
         "-i",
         "recitation.mp3"
       )
@@ -189,17 +194,34 @@ export function createRenderJob(
           `verse${i}.png`,
           new Uint8Array(layers.results[i].data)
         )
-        args.push("-loop", "1", "-framerate", "24", "-i", `verse${i}.png`)
+        args.push(
+          "-loop",
+          "1",
+          "-framerate",
+          "24",
+          "-t",
+          String(duration),
+          "-i",
+          `verse${i}.png`
+        )
       }
       if (layers.watermark) {
         await ffmpeg.writeFile(
           "watermark.png",
           new Uint8Array(layers.watermark)
         )
-        args.push("-loop", "1", "-framerate", "24", "-i", "watermark.png")
+        args.push(
+          "-loop",
+          "1",
+          "-framerate",
+          "24",
+          "-t",
+          String(duration),
+          "-i",
+          "watermark.png"
+        )
       }
       const { width, height } = resolution
-      const segment = Math.max(1, Math.ceil((video.end - video.start) * 24))
       const transform =
         video.fit === "cover"
           ? `scale=${width}:${height}:force_original_aspect_ratio=increase,crop=${width}:${height}:(iw-ow)*${video.x / 100}:(ih-oh)*${video.y / 100}`
@@ -221,7 +243,7 @@ export function createRenderJob(
       const filters = [
         asset.type === "image"
           ? `[0:v]${appearance},loop=loop=-1:size=1:start=0,setpts=N/(24*TB)[graded]`
-          : `[0:v]trim=start=${video.start}:end=${video.end},setpts=PTS-STARTPTS,fps=24,${appearance},loop=loop=-1:size=${segment}:start=0,setpts=N/(24*TB)[graded]`,
+          : `[0:v]setpts=PTS-STARTPTS,fps=24,${appearance}[graded]`,
       ]
       const preset = text.preset ?? "verse"
       const schedule = captionSchedule(
@@ -254,12 +276,14 @@ export function createRenderJob(
               ? `${(24 * width) / 720}*(1-${entry})`
               : "0"
         filters.push(
-          `[${previous}][${animated ? `fade${i}` : `${input}:v`}]overlay=x='${x}':y='${y}':enable='gte(t,${layer.from})*lt(t,${layer.visibleTo})'[v${i}]`
+          `[${previous}][${animated ? `fade${i}` : `${input}:v`}]overlay=x='${x}':y='${y}':shortest=1:enable='gte(t,${layer.from})*lt(t,${layer.visibleTo})'[v${i}]`
         )
         previous = `v${i}`
       }
       if (layers.watermark) {
-        filters.push(`[${previous}][${input}:v]overlay=0:0[watermarked]`)
+        filters.push(
+          `[${previous}][${input}:v]overlay=0:0:shortest=1[watermarked]`
+        )
         previous = "watermarked"
       }
       const fadeDuration = endingFadeDuration(duration)
@@ -286,7 +310,7 @@ export function createRenderJob(
         "-preset",
         "ultrafast",
         "-crf",
-        "27",
+        String(outputCrf(video.compression ?? "balanced")),
         "-b:a",
         "96k",
         "-pix_fmt",

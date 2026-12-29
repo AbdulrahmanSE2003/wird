@@ -49,8 +49,12 @@ export function drawOverlay(
       ctx.font = `${settings.weight ?? 400} ${size}px ${family}`
       lines = []
       let line = ""
-      const verseText = settings.verseBrackets ? `﴿${text}﴾` : text
-      for (const word of verseText.split(/\s+/)) {
+      const words = text.split(/\s+/)
+      if (settings.verseBrackets && words.length) {
+        words[0] = `﴿\u202f${words[0]}`
+        words[words.length - 1] += "\u202f﴾"
+      }
+      for (const word of words) {
         const candidate = line ? `${line} ${word}` : word
         if (ctx.measureText(word).width > maxWidth)
           throw new Error("النص أطول من مساحة العرض المتاحة")

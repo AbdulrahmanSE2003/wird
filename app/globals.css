@@ -11,10 +11,14 @@
     font-display: swap;
 }
 
+
 @custom-variant dark (&:is(.dark *));
 
 /* Wird theme — warmer ivory + sage */
 :root {
+    --motion-ease: cubic-bezier(0.23, 1, 0.32, 1);
+    --motion-ui-duration: 200ms;
+    --motion-dialog-duration: 250ms;
     --background: #f6f1e6;
     --foreground: #2b2720;
 
@@ -100,6 +104,7 @@
 }
 
 @theme inline {
+    --ease-out: var(--motion-ease);
     --font-sans: var(--font-sans);
     --font-quran: var(--font-quran);
 
@@ -159,7 +164,7 @@
 }
 
 body {
-    @apply bg-background text-foreground scroll-smooth;
+    @apply bg-background text-foreground;
 }
 
 button:not(:disabled), [role="button"]:not(:disabled) {
@@ -215,9 +220,78 @@ html {
     @apply text-sm tracking-wide text-on-surface-variant;
 }
 @media (prefers-reduced-motion: reduce) {
-    ::view-transition-new(root) { animation: none; }
+    ::view-transition-new(root) {
+        animation: none;
+    }
 }
 
-[data-sonner-toaster] .wird-toast { background: var(--card) !important; color: var(--foreground) !important; border: 1px solid var(--border) !important; border-radius: 14px !important; box-shadow: 0 12px 36px #0002 !important; font-family: var(--font-sans), sans-serif !important; }
-[data-sonner-toaster] .wird-toast-title { color: var(--foreground) !important; font-weight: 600 !important; }
-[data-sonner-toaster] .wird-toast-description { color: var(--muted-foreground) !important; line-height: 1.7 !important; }
+/* Radix keeps an exiting surface mounted until its closing animation ends. */
+.wird-dialog-backdrop[data-state="open"] {
+    animation: wird-backdrop-in var(--motion-dialog-duration) var(--motion-ease) both;
+}
+.wird-dialog-backdrop[data-state="closed"] {
+    animation: wird-backdrop-out var(--motion-ui-duration) var(--motion-ease) both;
+}
+.wird-dialog[data-state="open"] {
+    animation: wird-dialog-in var(--motion-dialog-duration) var(--motion-ease) both;
+}
+.wird-dialog[data-state="closed"] {
+    animation: wird-dialog-out var(--motion-ui-duration) var(--motion-ease) both;
+}
+.wird-menu[data-state="open"] {
+    animation: wird-menu-in var(--motion-ui-duration) var(--motion-ease) both;
+}
+.wird-menu[data-state="closed"] {
+    animation: wird-menu-out var(--motion-ui-duration) var(--motion-ease) both;
+}
+.wird-tooltip[data-state="delayed-open"] {
+    animation: wird-menu-in 150ms var(--motion-ease) both;
+}
+.wird-tooltip[data-state="closed"] {
+    animation: wird-menu-out 150ms var(--motion-ease) both;
+}
+.wird-panel {
+    animation: wird-backdrop-in var(--motion-ui-duration) var(--motion-ease) both;
+}
+@keyframes wird-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes wird-backdrop-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes wird-dialog-in {
+    from { opacity: 0; transform: translateY(8px) scale(.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes wird-dialog-out {
+    from { opacity: 1; transform: translateY(0) scale(1); }
+    to { opacity: 0; transform: translateY(8px) scale(.98); }
+}
+@keyframes wird-menu-in {
+    from { opacity: 0; transform: scale(.98); }
+    to { opacity: 1; transform: scale(1); }
+}
+@keyframes wird-menu-out {
+    from { opacity: 1; transform: scale(1); }
+    to { opacity: 0; transform: scale(.98); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .wird-dialog, .wird-dialog-backdrop, .wird-menu, .wird-tooltip, .wird-panel {
+        animation: none !important;
+    }
+}
+
+[data-sonner-toaster] .wird-toast {
+    background: var(--card) !important;
+    color: var(--foreground) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 14px !important;
+    box-shadow: 0 12px 36px #0002 !important;
+    font-family: var(--font-sans), sans-serif !important;
+}
+
+[data-sonner-toaster] .wird-toast-title {
+    color: var(--foreground) !important;
+    font-weight: 600 !important;
+}
+
+[data-sonner-toaster] .wird-toast-description {
+    color: var(--muted-foreground) !important;
+    line-height: 1.7 !important;
+}

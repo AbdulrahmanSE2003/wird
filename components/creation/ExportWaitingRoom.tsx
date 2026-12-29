@@ -1,25 +1,29 @@
 "use client"
 
 import { useState } from "react"
-import { BookOpen, Eye, RotateCcw, Sparkles } from "lucide-react"
+import { BookOpen, Eye, RotateCcw, Sparkles, BookHeart } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import type { RecitationData } from "@/lib/creation/types"
 import CompositionPreview from "./CompositionPreview"
+import WaitingTopic from "./WaitingTopic"
 
 const remembrances = [
   "سُبْحَانَ اللَّهِ",
   "الْحَمْدُ لِلَّهِ",
   "اللَّهُ أَكْبَرُ",
+  "لَا إِلَٰهَ إِلَّا اللَّهُ",
   "أَسْتَغْفِرُ اللَّهَ",
 ] as const
-type View = "tasbeeh" | "surah" | "preview"
+type View = "topic" | "tasbeeh" | "surah" | "preview"
 
 export default function ExportWaitingRoom({
   recitation,
+  completed = false,
 }: {
   recitation: RecitationData
+  completed?: boolean
 }) {
-  const [view, setView] = useState<View>("tasbeeh")
+  const [view, setView] = useState<View>("topic")
   const [dhikr, setDhikr] = useState<(typeof remembrances)[number]>(
     remembrances[0]
   )
@@ -41,9 +45,13 @@ export default function ExportWaitingRoom({
     >
       <div className="space-y-1">
         <p className="text-xs font-medium text-primary">مساحة هادئة</p>
-        <h3 className="text-lg font-semibold">إلى أن يجهز مقطعك</h3>
+        <h3 className="text-lg font-semibold">
+          {completed ? "مساحتك الهادئة" : "إلى أن يجهز مقطعك"}
+        </h3>
         <p className="text-sm leading-6 text-muted-foreground">
-          خذ لحظة لك، والتصدير مستمر في نفس الصفحة.
+          {completed
+            ? "مقطعك جاهز، ويمكنك متابعة القراءة."
+            : "خذ لحظة لك، والتصدير مستمر في نفس الصفحة."}
         </p>
       </div>
       <div
@@ -53,6 +61,7 @@ export default function ExportWaitingRoom({
       >
         {(
           [
+            ["topic", "زاد الانتظار", BookHeart],
             ["tasbeeh", "المسبحة", Sparkles],
             ["surah", "عن السورة", BookOpen],
             ["preview", "معاينة المقطع", Eye],
@@ -71,8 +80,11 @@ export default function ExportWaitingRoom({
           </Button>
         ))}
       </div>
+      <div className="wird-panel" hidden={view !== "topic"}>
+        <WaitingTopic />
+      </div>
       {view === "tasbeeh" && (
-        <div className="space-y-5 rounded-lg bg-secondary/60 px-4 py-6 text-center sm:px-6">
+        <div className="wird-panel space-y-5 rounded-lg bg-secondary/60 px-4 py-6 text-center sm:px-6">
           <div
             className="flex flex-wrap justify-center gap-2"
             role="group"
@@ -86,7 +98,7 @@ export default function ExportWaitingRoom({
                 variant={dhikr === item ? "secondary" : "ghost"}
                 aria-pressed={dhikr === item}
                 onClick={() => setDhikr(item)}
-                className="h-auto px-3 py-2 font-normal whitespace-normal"
+                className="h-auto px-3 py-2 font-normal whitespace-normal transition-colors duration-200 motion-reduce:transition-none"
               >
                 {item}
               </Button>
@@ -101,9 +113,21 @@ export default function ExportWaitingRoom({
                 [dhikr]: (previous[dhikr] ?? 0) + 1,
               }))
             }
-            className="mx-auto flex size-40 flex-col items-center justify-center gap-1 rounded-full border border-primary/30 bg-card text-primary shadow-sm transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+            className="group relative mx-auto flex size-40 touch-manipulation flex-col items-center justify-center gap-2 rounded-full border border-primary/30 bg-card text-primary shadow-sm transition-[transform,background-color,border-color] duration-200 ease-out select-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring active:scale-[0.96] active:border-primary/60 motion-reduce:transition-none motion-reduce:active:scale-100"
           >
-            <span className="font-serif text-4xl tabular-nums">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 rounded-full opacity-0 shadow-[0_0_28px_6px] shadow-primary/25 transition-opacity duration-250 ease-out group-active:opacity-100 motion-reduce:transition-none"
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-2 rounded-full border border-primary/10 transition-[transform,opacity] duration-250 ease-out group-active:scale-95 group-active:opacity-60 motion-reduce:transition-none motion-reduce:group-active:scale-100"
+            />
+            <span
+              dir="ltr"
+              className="text-[2.75rem] leading-none font-medium tabular-nums transition-transform duration-200 ease-out group-active:scale-95 motion-reduce:transition-none motion-reduce:group-active:scale-100"
+              style={{ fontFamily: '"IBM Plex Sans Arabic", sans-serif' }}
+            >
               {new Intl.NumberFormat("ar-EG").format(count)}
             </span>
             <span className="text-xs">اضغط للتسبيح</span>
@@ -127,7 +151,7 @@ export default function ExportWaitingRoom({
         </div>
       )}
       {view === "surah" && (
-        <div className="space-y-5 rounded-lg bg-secondary/60 p-5">
+        <div className="wird-panel space-y-5 rounded-lg bg-secondary/60 p-5">
           <div>
             <p className="text-xs text-muted-foreground">السورة المختارة</p>
             <p
@@ -172,7 +196,16 @@ export default function ExportWaitingRoom({
           </p>
         </div>
       )}
-      {view === "preview" && <CompositionPreview recitation={recitation} />}
+      {view === "preview" && completed && (
+        <p className="wird-panel rounded-lg bg-secondary/60 p-5 text-sm text-muted-foreground">
+          الفيديو النهائي جاهز للمعاينة بالأعلى.
+        </p>
+      )}
+      {view === "preview" && !completed && (
+        <div className="wird-panel">
+          <CompositionPreview recitation={recitation} />
+        </div>
+      )}
     </section>
   )
 }

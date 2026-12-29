@@ -10,7 +10,7 @@ export function Footer() {
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           <Link
             href="/about"
-            className="text-[12px] leading-[18px] text-on-surface-variant transition-colors duration-150 hover:text-on-surface"
+            className="text-[12px] leading-[18px] text-on-surface-variant transition-colors duration-200 ease-out hover:text-on-surface motion-reduce:transition-none"
           >
             عن المنصة
           </Link>
@@ -22,13 +22,13 @@ export function Footer() {
           </Link>
           <Link
             href="/privacy"
-            className="text-[12px] leading-[18px] text-on-surface-variant transition-colors duration-150 hover:text-on-surface"
+            className="text-[12px] leading-[18px] text-on-surface-variant transition-colors duration-200 ease-out hover:text-on-surface motion-reduce:transition-none"
           >
             الخصوصية
           </Link>
           <Link
             href="/terms"
-            className="text-[12px] leading-[18px] text-on-surface-variant transition-colors duration-150 hover:text-on-surface"
+            className="text-[12px] leading-[18px] text-on-surface-variant transition-colors duration-200 ease-out hover:text-on-surface motion-reduce:transition-none"
           >
             شروط الاستخدام
           </Link>

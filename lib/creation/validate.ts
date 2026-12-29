@@ -21,11 +21,6 @@ export function validateComposition({
     !Number.isFinite(duration) ||
     duration <= 0 ||
     duration * 1000 > MAX_CLIP_DURATION_MS ||
-    !Number.isFinite(video.start) ||
-    !Number.isFinite(video.end) ||
-    video.start < 0 ||
-    video.end - video.start < 0.09 ||
-    video.end > (asset.type === "video" ? (asset.duration ?? 0) + 0.05 : 150) ||
     ![video.x, video.y].every(
       (n) => Number.isFinite(n) && n >= 0 && n <= 100
     ) ||
@@ -33,7 +28,10 @@ export function validateComposition({
     !["none", "muted", "mono", "vivid", "soft"].includes(
       video.filter ?? "none"
     ) ||
-    !["standard", "quick"].includes(video.quality ?? "standard") ||
+    !["standard", "balanced", "quick"].includes(video.quality ?? "standard") ||
+    !["small", "balanced", "detail"].includes(
+      video.compression ?? "balanced"
+    ) ||
     !Number.isFinite(video.blur ?? 0) ||
     (video.blur ?? 0) < 0 ||
     (video.blur ?? 0) > 8 ||

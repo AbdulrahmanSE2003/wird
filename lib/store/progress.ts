@@ -32,7 +32,7 @@ type Progress = {
   setHydrated: () => void
   reset: () => void
   setVideo: (changes: Partial<VideoSettings>) => void
-  setLocalImage: (image: LocalImage, duration: number) => void
+  setLocalImage: (image: LocalImage) => void
   setText: (changes: Partial<TextSettings>) => void
   setTafsir: (tafsir: TafsirData | null) => void
 }
@@ -56,10 +56,15 @@ export const useProgressStore = create<Progress>()(
                 selection[key as keyof Selection] ===
                 state.selection?.[key as keyof Selection]
             )
+          const sameVerses =
+            !!state.selection &&
+            state.selection.chapterId === selection.chapterId &&
+            state.selection.from === selection.from &&
+            state.selection.to === selection.to
           return {
             selection,
             recitationReady: same ? state.recitationReady : false,
-            ...(same
+            ...(sameVerses
               ? {}
               : {
                   tafsir: null,
@@ -92,7 +97,7 @@ export const useProgressStore = create<Progress>()(
             ...(leavingImage ? { localImage: null } : {}),
           }
         }),
-      setLocalImage: (localImage, duration) =>
+      setLocalImage: (localImage) =>
         set((state) => {
           if (state.localImage) URL.revokeObjectURL(state.localImage.url)
           return {
@@ -100,8 +105,6 @@ export const useProgressStore = create<Progress>()(
             video: {
               ...state.video,
               assetId: LOCAL_IMAGE_ID,
-              start: 0,
-              end: duration,
             },
           }
         }),
@@ -119,8 +122,6 @@ export const useProgressStore = create<Progress>()(
             ? {
                 ...state.video,
                 assetId: DEFAULT_VIDEO.assetId,
-                start: DEFAULT_VIDEO.start,
-                end: DEFAULT_VIDEO.end,
               }
             : state.video,
         text: { ...state.text, tafsirEnabled: false },
@@ -139,17 +140,16 @@ export const useProgressStore = create<Progress>()(
           ? (legacyIds[savedId] ?? savedId)
           : DEFAULT_VIDEO.assetId
         const asset = getAsset(resolvedId)
+        const savedVideo = { ...saved?.video } as Partial<VideoSettings> & {
+          start?: number
+          end?: number
+        }
+        delete savedVideo.start
+        delete savedVideo.end
         const video = {
           ...DEFAULT_VIDEO,
-          ...saved?.video,
+          ...savedVideo,
           assetId: asset?.id ?? DEFAULT_VIDEO.assetId,
-        }
-        if (!asset) {
-          video.start = DEFAULT_VIDEO.start
-          video.end = DEFAULT_VIDEO.end
-        } else if (asset.type === "video" && asset.duration) {
-          video.end = Math.min(video.end, asset.duration)
-          video.start = Math.max(0, Math.min(video.start, video.end - 0.1))
         }
         return {
           ...current,

@@ -35,7 +35,7 @@ export default function RenderProof() {
             },
           ],
         },
-        video: { ...DEFAULT_VIDEO, assetId: asset, ratio, start: 0, end: 0.5 },
+        video: { ...DEFAULT_VIDEO, assetId: asset, ratio },
         text: { ...DEFAULT_TEXT, enabled: text, watermark },
       }
       const { createRenderJob } =

@@ -180,8 +180,11 @@ export default function CompositionPreview({
   const syncBackground = (position: number, play: boolean) => {
     const bg = bgRef.current
     if (!bg || asset?.type !== "video") return
-    const segment = Math.max(0.1, video.end - video.start)
-    const target = video.start + (position % segment)
+    const segment =
+      Number.isFinite(bg.duration) && bg.duration > 0
+        ? bg.duration
+        : (asset.duration ?? 0)
+    const target = segment > 0 ? position % segment : 0
     if (Number.isFinite(bg.duration) && Math.abs(bg.currentTime - target) > 0.3)
       bg.currentTime = Math.min(target, Math.max(0, bg.duration - 0.02))
     if (play && bg.paused) void bg.play().catch(() => {})
@@ -237,6 +240,7 @@ export default function CompositionPreview({
             ref={bgRef}
             src={src}
             muted
+            loop
             playsInline
             preload="metadata"
             className="absolute inset-0 h-full w-full rounded-xl"

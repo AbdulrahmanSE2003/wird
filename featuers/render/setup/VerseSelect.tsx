@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { usePathname, useSearchParams } from "next/navigation"
 import { toast } from "sonner"
 import { EmptyState } from "@/components/shared/EmptyState"
@@ -63,7 +63,6 @@ export function VerseSelect({
   if (pending && pending.from === urlFrom && pending.to === urlTo) {
     setPending(null)
   }
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const from = pending?.from ?? urlFrom
   const maxTo = useMemo(
     () => maxEndVerse(timings, from, maxVerse),
@@ -93,29 +92,20 @@ export function VerseSelect({
   const updateRange = useCallback(
     (nextFrom: number, nextTo: number) => {
       setPending({ from: nextFrom, to: nextTo })
-      if (timer.current) clearTimeout(timer.current)
-      timer.current = setTimeout(() => {
-        writeToUrl(nextFrom, nextTo)
-        timer.current = null
-      }, 300)
+      writeToUrl(nextFrom, nextTo)
     },
     [writeToUrl]
   )
 
-  useEffect(
-    () => {
-      const onPopState = () => {
-        if (timer.current) clearTimeout(timer.current)
-        setPending(null)
-      }
-      window.addEventListener("popstate", onPopState)
-      return () => {
-        window.removeEventListener("popstate", onPopState)
-        if (timer.current) clearTimeout(timer.current)
-      }
-    },
-    []
-  )
+  useEffect(() => {
+    const onPopState = () => {
+      setPending(null)
+    }
+    window.addEventListener("popstate", onPopState)
+    return () => {
+      window.removeEventListener("popstate", onPopState)
+    }
+  }, [])
 
   // Correct ranges coming from a shared URL or from a changed reciter/chapter.
   useEffect(() => {
@@ -154,12 +144,35 @@ export function VerseSelect({
   }, [chapterId, versesCount, timingsError])
 
   useEffect(() => {
-    const valid = Boolean(hydrated && !loading && reciterId && chapterId && versesCount && !timingsError && audioUrl && duration !== null && duration <= MAX_CLIP_DURATION_MS)
+    const valid = Boolean(
+      hydrated &&
+      !loading &&
+      reciterId &&
+      chapterId &&
+      versesCount &&
+      !timingsError &&
+      audioUrl &&
+      duration !== null &&
+      duration <= MAX_CLIP_DURATION_MS
+    )
     if (valid && reciterId && chapterId) {
-      useProgressStore.getState().saveSelection({ reciterId, chapterId, from, to })
+      useProgressStore
+        .getState()
+        .saveSelection({ reciterId, chapterId, from, to })
     }
     useProgressStore.getState().setRecitationReady(valid)
-  }, [hydrated, loading, reciterId, chapterId, versesCount, timingsError, audioUrl, duration, from, to])
+  }, [
+    hydrated,
+    loading,
+    reciterId,
+    chapterId,
+    versesCount,
+    timingsError,
+    audioUrl,
+    duration,
+    from,
+    to,
+  ])
 
   const handleFrom = (value: string) => {
     if (!versesCount) return
@@ -191,77 +204,83 @@ export function VerseSelect({
   return (
     <div className="space-y-2">
       {loading ? (
-        <div role="status" className="grid grid-cols-2 gap-5"><MenuSkeleton label="من الآية" /><MenuSkeleton label="إلى الآية" /></div>
+        <div role="status" className="grid grid-cols-2 gap-5">
+          <MenuSkeleton label="من الآية" />
+          <MenuSkeleton label="إلى الآية" />
+        </div>
       ) : !chapterId || !versesCount ? (
         <EmptyState title="اختر القارئ والسورة أولاً" size="sm" />
-      ) : (<>
-      <div className="grid grid-cols-2 gap-5">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="verse-from">من الآية</Label>
-          <Select value={String(from)} onValueChange={handleFrom}>
-            <SelectTrigger id="verse-from" className="w-full">
-              <SelectValue placeholder="اختر الآية" />
-            </SelectTrigger>
-            <SelectContent className="h-64 w-40" align="start">
-              <SelectGroup>
-                {Array.from({ length: versesCount }, (_, i) => i + 1).map(
-                  (verse) => (
-                    <SelectItem key={verse} value={String(verse)}>
-                      {verse}
-                    </SelectItem>
-                  )
-                )}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="verse-to">إلى الآية</Label>
-          <Select
-            value={maxTo === null ? undefined : String(to)}
-            disabled={maxTo === null || timingsError}
-            onValueChange={(value) => updateRange(from, Number(value))}
-          >
-            <SelectTrigger id="verse-to" className="w-full">
-              <SelectValue placeholder="اختر الآية" />
-            </SelectTrigger>
-            <SelectContent className="h-64 w-40" align="start">
-              <SelectGroup>
-                {Array.from(
-                  { length: versesCount - from + 1 },
-                  (_, i) => from + i
-                ).map((verse) => (
-                  <SelectItem
-                    key={verse}
-                    value={String(verse)}
-                    disabled={maxTo === null || verse > maxTo}
-                  >
-                    {verse}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
-      {unavailable ? (
-        <p role="alert" className="text-sm text-destructive">
-          توقيت الآية غير متاح، لا يمكن تحديد مدة المقطع.
-        </p>
-      ) : tooLong ? (
-        <p role="alert" className="text-sm text-destructive">
-          مدة هذه الآية وحدها تتجاوز دقيقتين ونصف. اختر آية أخرى.
-        </p>
       ) : (
-        duration !== null && (
-          <p className="text-sm text-muted-foreground">
-            مدة التلاوة: {formatDuration(duration)}
-            {maxTo !== null &&
-              maxTo < versesCount &&
-              ` — التوقيت المتاح ينتهي عند الآية ${maxTo}.`}          </p>
-        )
+        <>
+          <div className="grid grid-cols-2 gap-5">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="verse-from">من الآية</Label>
+              <Select value={String(from)} onValueChange={handleFrom}>
+                <SelectTrigger id="verse-from" className="w-full">
+                  <SelectValue placeholder="اختر الآية" />
+                </SelectTrigger>
+                <SelectContent className="h-64 w-40" align="start">
+                  <SelectGroup>
+                    {Array.from({ length: versesCount }, (_, i) => i + 1).map(
+                      (verse) => (
+                        <SelectItem key={verse} value={String(verse)}>
+                          {verse}
+                        </SelectItem>
+                      )
+                    )}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="verse-to">إلى الآية</Label>
+              <Select
+                value={maxTo === null ? undefined : String(to)}
+                disabled={maxTo === null || timingsError}
+                onValueChange={(value) => updateRange(from, Number(value))}
+              >
+                <SelectTrigger id="verse-to" className="w-full">
+                  <SelectValue placeholder="اختر الآية" />
+                </SelectTrigger>
+                <SelectContent className="h-64 w-40" align="start">
+                  <SelectGroup>
+                    {Array.from(
+                      { length: versesCount - from + 1 },
+                      (_, i) => from + i
+                    ).map((verse) => (
+                      <SelectItem
+                        key={verse}
+                        value={String(verse)}
+                        disabled={maxTo === null || verse > maxTo}
+                      >
+                        {verse}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          {unavailable ? (
+            <p role="alert" className="text-sm text-destructive">
+              توقيت الآية غير متاح، لا يمكن تحديد مدة المقطع.
+            </p>
+          ) : tooLong ? (
+            <p role="alert" className="text-sm text-destructive">
+              مدة هذه الآية وحدها تتجاوز دقيقتين ونصف. اختر آية أخرى.
+            </p>
+          ) : (
+            duration !== null && (
+              <p className="text-sm text-muted-foreground">
+                مدة التلاوة: {formatDuration(duration)}
+                {maxTo !== null &&
+                  maxTo < versesCount &&
+                  ` — التوقيت المتاح ينتهي عند الآية ${maxTo}.`}{" "}
+              </p>
+            )
+          )}
+        </>
       )}
-      </>)}
       <AudioPreviewPlayer
         key={`${loading}-${audioUrl}-${chapterId}-${from}-${to}-${timings.find((timing) => timing.verseNumber === from)?.fromMs}-${timings.find((timing) => timing.verseNumber === to)?.toMs}`}
         loading={loading}
@@ -282,7 +301,6 @@ export function VerseSelect({
             : null
         }
       />
-
     </div>
   )
 }

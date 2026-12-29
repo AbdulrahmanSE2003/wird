@@ -34,6 +34,18 @@ describe("composition validation", () => {
     expect(() => validateComposition(input)).toThrow()
   })
 
+  it("accepts the new quality choices and rejects unsupported compression", () => {
+    const input = clip()
+    input.video.quality = "balanced"
+    input.video.compression = "detail"
+    expect(validateComposition(input).resolution).toEqual({
+      width: 630,
+      height: 1120,
+    })
+    input.video.compression = "invalid" as typeof input.video.compression
+    expect(() => validateComposition(input)).toThrow()
+  })
+
   it("accepts a temporary local image only while its browser URL is available", () => {
     const input = clip()
     input.video.assetId = "local-image"

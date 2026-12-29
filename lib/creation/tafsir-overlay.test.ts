@@ -52,7 +52,7 @@ describe("tafsir layout", () => {
       { tafsir: "نص التفسير" }
     )
     const rendered = fillText.mock.calls.map((call) => call[0])
-    expect(rendered[0]).toBe("﴿نص الآية﴾")
+    expect(rendered[0]).toBe("﴿\u202fنص الآية\u202f﴾")
     expect(rendered.slice(1).join(" ")).toBe("نص التفسير")
   })
   it("moves the verse between top and center while anchoring interpretation at the bottom", () => {
