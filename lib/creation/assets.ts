@@ -1,4 +1,4 @@
-export type MediaCategory = "islamic" | "peace" | "water" | "retro" | "travel"
+export type MediaCategory = string
 export type MediaAsset = {
   id: string
   label: string
@@ -7,6 +7,15 @@ export type MediaAsset = {
   src: string
   duration?: number
 }
+export type MediaCategoryRecord = {
+  id: string
+  label: string
+  sortOrder: number
+}
+export type MediaCatalog = {
+  assets: MediaAsset[]
+  categories: MediaCategoryRecord[]
+}
 export const MEDIA_CATEGORIES: Record<MediaCategory, string> = {
   islamic: "إسلاميات",
   peace: "سكينة وطبيعة",
@@ -14,6 +23,9 @@ export const MEDIA_CATEGORIES: Record<MediaCategory, string> = {
   retro: "أجواء كلاسيكية",
   travel: "سفر ورحلات",
 }
+export const STATIC_MEDIA_CATEGORIES: MediaCategoryRecord[] = Object.entries(
+  MEDIA_CATEGORIES
+).map(([id, label], index) => ({ id, label, sortOrder: index + 1 }))
 export const MEDIA_ASSETS: MediaAsset[] = [
   {
     id: "image-islamic-dark_mushaf",
@@ -1575,8 +1587,32 @@ export const MEDIA_ASSETS: MediaAsset[] = [
     duration: 19.375,
   },
 ]
+export const STATIC_MEDIA_ASSETS = MEDIA_ASSETS
+
+let runtimeAssets: MediaAsset[] | null = null
+let runtimeCategories: MediaCategoryRecord[] | null = null
+
+/** Replaces the client-side catalog with the admin-managed one. */
+export function setMediaCatalog(assets: MediaAsset[], categories: MediaCategoryRecord[]) {
+  runtimeAssets = assets
+  runtimeCategories =
+    categories.length > 0 ? categories : STATIC_MEDIA_CATEGORIES
+}
+
+export function getMediaCatalog(): MediaCatalog {
+  return {
+    assets: runtimeAssets ?? STATIC_MEDIA_ASSETS,
+    categories: runtimeCategories ?? STATIC_MEDIA_CATEGORIES,
+  }
+}
+
+export function resetMediaCatalog() {
+  runtimeAssets = null
+  runtimeCategories = null
+}
+
 export const getAsset = (id: string) =>
-  MEDIA_ASSETS.find((asset) => asset.id === id)
+  (runtimeAssets ?? MEDIA_ASSETS).find((asset) => asset.id === id)
 
 /** A browser-only image; its object URL is never persisted. */
 export type LocalImage = {

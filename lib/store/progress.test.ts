@@ -6,7 +6,12 @@ vi.stubGlobal("window", {
     removeItem: vi.fn(),
   },
 })
-const { useProgressStore, clearCompletedProgress } = await import("./progress")
+const {
+  useProgressStore,
+  clearCompletedProgress,
+  createExpiringStateStorage,
+  PROGRESS_TTL_MS,
+} = await import("./progress")
 
 describe("saved recitation progress", () => {
   afterEach(() =>
@@ -213,5 +218,49 @@ describe("saved recitation progress", () => {
     } finally {
       useProgressStore.persist.setOptions({ storage: oldStorage })
     }
+  })
+
+  it("expires saved progress after two hours of inactivity and renews on edit", () => {
+    const data = new Map<string, string>()
+    let now = 1_000_000
+    const storage = createExpiringStateStorage(
+      {
+        getItem: (key) => data.get(key) ?? null,
+        setItem: (key, value) => {
+          data.set(key, value)
+        },
+        removeItem: (key) => {
+          data.delete(key)
+        },
+      },
+      PROGRESS_TTL_MS,
+      () => now
+    )
+    const key = "wird-progress-v1"
+    const payload = JSON.stringify({
+      state: { selection: { reciterId: "2", chapterId: "1", from: 1, to: 1 } },
+      version: 0,
+    })
+    storage.setItem(key, payload)
+    const saved = JSON.parse(data.get(key)!) as {
+      expiresAt: number
+      savedAt: number
+    }
+    expect(saved.savedAt).toBe(now)
+    expect(saved.expiresAt).toBe(now + PROGRESS_TTL_MS)
+    expect(PROGRESS_TTL_MS).toBe(2 * 60 * 60 * 1000)
+
+    now += PROGRESS_TTL_MS - 1
+    expect(storage.getItem(key)).not.toBeNull()
+
+    // Any edit renews the two-hour window.
+    storage.setItem(key, payload)
+    expect(
+      (JSON.parse(data.get(key)!) as { expiresAt: number }).expiresAt
+    ).toBe(now + PROGRESS_TTL_MS)
+
+    now += PROGRESS_TTL_MS
+    expect(storage.getItem(key)).toBeNull()
+    expect(data.has(key)).toBe(false)
   })
 })

@@ -14,6 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { parsePositiveInt } from "@/lib/utils"
+import { formatClock, formatNumber } from "@/lib/format"
 import {
   clipDuration,
   maxEndVerse,
@@ -196,10 +197,7 @@ export function VerseSelect({
     updateRange(nextFrom, nextTo)
   }
 
-  const formatDuration = (ms: number) => {
-    const seconds = Math.ceil(ms / 1000)
-    return `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`
-  }
+  const formatDuration = (ms: number) => formatClock(Math.ceil(ms / 1000))
 
   return (
     <div className="space-y-2">
@@ -224,7 +222,7 @@ export function VerseSelect({
                     {Array.from({ length: versesCount }, (_, i) => i + 1).map(
                       (verse) => (
                         <SelectItem key={verse} value={String(verse)}>
-                          {verse}
+                          {formatNumber(verse)}
                         </SelectItem>
                       )
                     )}
@@ -253,7 +251,7 @@ export function VerseSelect({
                         value={String(verse)}
                         disabled={maxTo === null || verse > maxTo}
                       >
-                        {verse}
+                        {formatNumber(verse)}
                       </SelectItem>
                     ))}
                   </SelectGroup>
@@ -262,20 +260,23 @@ export function VerseSelect({
             </div>
           </div>
           {unavailable ? (
-            <p role="alert" className="text-sm text-destructive">
+            <p role="status" className="text-sm text-destructive">
               توقيت الآية غير متاح، لا يمكن تحديد مدة المقطع.
             </p>
           ) : tooLong ? (
-            <p role="alert" className="text-sm text-destructive">
+            <p role="status" className="text-sm text-destructive">
               مدة هذه الآية وحدها تتجاوز دقيقتين ونصف. اختر آية أخرى.
             </p>
           ) : (
             duration !== null && (
               <p className="text-sm text-muted-foreground">
-                مدة التلاوة: {formatDuration(duration)}
+                مدة التلاوة:{" "}
+                <span className="font-sans tabular-nums" dir="ltr">
+                  {formatDuration(duration)}
+                </span>
                 {maxTo !== null &&
                   maxTo < versesCount &&
-                  ` — التوقيت المتاح ينتهي عند الآية ${maxTo}.`}{" "}
+                  ` — التوقيت المتاح ينتهي عند الآية ${formatNumber(maxTo)}.`}{" "}
               </p>
             )
           )}

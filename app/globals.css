@@ -105,6 +105,8 @@
 
 @theme inline {
     --ease-out: var(--motion-ease);
+    --default-transition-duration: var(--motion-ui-duration);
+    --default-transition-timing-function: var(--motion-ease);
     --font-sans: var(--font-sans);
     --font-quran: var(--font-quran);
 
@@ -175,6 +177,24 @@ html {
     @apply font-sans;
 }
 
+body {
+    font-variant-numeric: tabular-nums lining-nums;
+    font-feature-settings: "tnum" 1;
+}
+
+/* Every transition in the app shares one easing curve unless explicitly overridden. */
+*,
+::before,
+::after {
+    transition-timing-function: var(--motion-ease);
+}
+
+/* Keep numerals on the UI font even inside script-styled containers. */
+.font-quran,
+[style*="font-family"] {
+    font-variant-numeric: tabular-nums lining-nums;
+}
+
 ::selection {
     background-color: var(--primary-container);
     color: var(--on-primary-container);
@@ -229,51 +249,166 @@ html {
 .wird-dialog-backdrop[data-state="open"] {
     animation: wird-backdrop-in var(--motion-dialog-duration) var(--motion-ease) both;
 }
+
 .wird-dialog-backdrop[data-state="closed"] {
     animation: wird-backdrop-out var(--motion-ui-duration) var(--motion-ease) both;
 }
+
 .wird-dialog[data-state="open"] {
     animation: wird-dialog-in var(--motion-dialog-duration) var(--motion-ease) both;
 }
+
 .wird-dialog[data-state="closed"] {
     animation: wird-dialog-out var(--motion-ui-duration) var(--motion-ease) both;
 }
+
 .wird-menu[data-state="open"] {
     animation: wird-menu-in var(--motion-ui-duration) var(--motion-ease) both;
 }
+
 .wird-menu[data-state="closed"] {
     animation: wird-menu-out var(--motion-ui-duration) var(--motion-ease) both;
 }
+
 .wird-tooltip[data-state="delayed-open"] {
     animation: wird-menu-in 150ms var(--motion-ease) both;
 }
+
 .wird-tooltip[data-state="closed"] {
     animation: wird-menu-out 150ms var(--motion-ease) both;
 }
+
 .wird-panel {
     animation: wird-backdrop-in var(--motion-ui-duration) var(--motion-ease) both;
 }
-@keyframes wird-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes wird-backdrop-out { from { opacity: 1; } to { opacity: 0; } }
+
+@keyframes wird-backdrop-in {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes wird-backdrop-out {
+    from {
+        opacity: 1;
+    }
+    to {
+        opacity: 0;
+    }
+}
+
 @keyframes wird-dialog-in {
-    from { opacity: 0; transform: translateY(8px) scale(.98); }
-    to { opacity: 1; transform: translateY(0) scale(1); }
+    from {
+        opacity: 0;
+        transform: translateY(8px) scale(.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
 }
+
 @keyframes wird-dialog-out {
-    from { opacity: 1; transform: translateY(0) scale(1); }
-    to { opacity: 0; transform: translateY(8px) scale(.98); }
+    from {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+    to {
+        opacity: 0;
+        transform: translateY(8px) scale(.98);
+    }
 }
+
 @keyframes wird-menu-in {
-    from { opacity: 0; transform: scale(.98); }
-    to { opacity: 1; transform: scale(1); }
+    from {
+        opacity: 0;
+        transform: scale(.98);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
 }
+
 @keyframes wird-menu-out {
-    from { opacity: 1; transform: scale(1); }
-    to { opacity: 0; transform: scale(.98); }
+    from {
+        opacity: 1;
+        transform: scale(1);
+    }
+    to {
+        opacity: 0;
+        transform: scale(.98);
+    }
 }
+
 @media (prefers-reduced-motion: reduce) {
     .wird-dialog, .wird-dialog-backdrop, .wird-menu, .wird-tooltip, .wird-panel {
         animation: none !important;
+    }
+}
+
+.wird-marquee {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+    mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+}
+
+.wird-marquee-track {
+    animation: wird-marquee 30s linear infinite;
+    will-change: transform;
+}
+
+.wird-marquee:hover .wird-marquee-track {
+    animation-play-state: paused;
+}
+
+@keyframes wird-tasbeeh-pulse {
+    0% { opacity: 0; transform: scale(.94); }
+    28% { opacity: 1; transform: scale(1.02); }
+    100% { opacity: 0; transform: scale(1.1); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .wird-tasbeeh-pulse {
+        animation: wird-tasbeeh-pulse 700ms var(--motion-ease) both;
+    }
+}
+
+@keyframes wird-marquee {
+    from {
+        transform: translate3d(0, 0, 0);
+    }
+    to {
+        transform: translate3d(-50%, 0, 0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wird-marquee-track {
+        animation: none;
+        transform: none;
+        width: 100%;
+    }
+
+    .wird-marquee-track > [data-marquee-group]:last-child {
+        display: none;
+    }
+
+    .wird-marquee-track > [data-marquee-group]:first-child {
+        width: 100%;
+    }
+
+    .wird-marquee-item {
+        min-width: 0;
+        width: 100%;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .wird-marquee-item:not(:first-child) {
+        display: none;
     }
 }
 
@@ -294,4 +429,15 @@ html {
 [data-sonner-toaster] .wird-toast-description {
     color: var(--muted-foreground) !important;
     line-height: 1.7 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
 }

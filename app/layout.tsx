@@ -1,4 +1,4 @@
-import type { Metadata } from "next"
+import type { Metadata, Viewport } from "next"
 import { Amiri, IBM_Plex_Sans_Arabic } from "next/font/google"
 
 import "./globals.css"
@@ -23,8 +23,19 @@ import { ThemeProvider } from "@/components/theme-provider"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 import { SiteChrome } from "@/components/layout/site-chrome"
+import { AnnouncementBar } from "@/components/layout/announcement-bar"
 import { AppToaster } from "@/components/layout/app-toaster"
 import SmoothScroll from "@/components/SmoothScroll"
+import { JsonLd } from "@/components/seo/json-ld"
+import { SpeedInsights } from "@vercel/speed-insights/next"
+import { Analytics } from "@vercel/analytics/next"
+import { getPublicSiteSettings } from "@/lib/settings/queries"
+import {
+  getSiteUrl,
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  SITE_TAGLINE,
+} from "@/lib/site"
 
 const ibmPlexSansArabic = IBM_Plex_Sans_Arabic({
   subsets: ["arabic", "latin"],
@@ -40,17 +51,126 @@ const amiriQuran = Amiri({
   display: "swap",
 })
 
+const siteUrl = getSiteUrl()
+
 export const metadata: Metadata = {
-  title: "وِرْد — صانع مقاطع القرآن الكريم",
-  description:
-    "أداة عربية بسيطة لتصميم فيديوهات تلاوة قرآنية عمودية متوافقة مع ريلز وتيك توك وشورتس. اختر القارئ والآيات والخلفية، ثم صدّر المقطع مباشرة من متصفحك.",
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: `${SITE_NAME} | ${SITE_TAGLINE}`,
+    template: `%s | ${SITE_NAME}`,
+  },
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  authors: [{ name: SITE_NAME, url: siteUrl }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
+  category: "education",
+  keywords: [
+    "مقاطع قرآنية",
+    "تلاوة القرآن",
+    "فيديو قرآن",
+    "ريلز قرآنية",
+    "تيك توك قرآن",
+    "شورتس قرآن",
+    "صناعة فيديو قرآني",
+    "زاد الانتظار",
+    "تفسير القرآن",
+    "خطوط قرآنية",
+    "وِرْد",
+    "Quran video maker",
+  ],
+  alternates: {
+    languages: {
+      "ar-SA": "/",
+    },
+  },
+  openGraph: {
+    type: "website",
+    locale: "ar_SA",
+    siteName: SITE_NAME,
+    url: siteUrl,
+    title: `${SITE_NAME} | ${SITE_TAGLINE}`,
+    description: SITE_DESCRIPTION,
+    images: [
+      {
+        url: "/opengraph-image.png",
+        width: 1200,
+        height: 630,
+        alt: `${SITE_NAME} — ${SITE_TAGLINE}`,
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${SITE_NAME} | ${SITE_TAGLINE}`,
+    description: SITE_DESCRIPTION,
+    images: ["/opengraph-image.png"],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
+  manifest: "/manifest.webmanifest",
+  formatDetection: {
+    telephone: false,
+    email: false,
+    address: false,
+  },
 }
 
-export default function RootLayout({
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f6f1e6" },
+    { media: "(prefers-color-scheme: dark)", color: "#1d1914" },
+  ],
+  colorScheme: "light dark",
+  width: "device-width",
+  initialScale: 1,
+}
+
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
+  const settings = await getPublicSiteSettings()
+  const organizationLd = {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: SITE_NAME,
+    alternateName: "Wird",
+    url: siteUrl,
+    logo: `${siteUrl}/images/logo.jpeg`,
+    description: SITE_DESCRIPTION,
+    email: settings.contactEmail || undefined,
+    telephone: settings.contactPhone || undefined,
+    sameAs: Object.values(settings.socials).filter(Boolean),
+  }
+  const websiteLd = {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: SITE_NAME,
+    alternateName: "Wird",
+    url: siteUrl,
+    inLanguage: "ar",
+    description: SITE_DESCRIPTION,
+    publisher: {
+      "@type": "Organization",
+      name: SITE_NAME,
+      logo: {
+        "@type": "ImageObject",
+        url: `${siteUrl}/images/logo.jpeg`,
+      },
+    },
+  }
+
   return (
     <html
       lang="ar"
@@ -62,13 +182,20 @@ export default function RootLayout({
         amiriQuran.variable
       )}
     >
-      <body>
+      <body className="flex min-h-dvh flex-col bg-surface text-on-surface">
+        <JsonLd data={organizationLd} />
+        <JsonLd data={websiteLd} />
         <ThemeProvider defaultTheme="light" enableSystem={false}>
           <TooltipProvider delayDuration={300}>
-            <SiteChrome position="header" />
-            <SmoothScroll>{children}</SmoothScroll>
-            <SiteChrome position="footer" />
+            <AnnouncementBar text={settings.announcement} />
+            <SiteChrome position="header" settings={settings} />
+            <SmoothScroll>
+              <div className="flex min-h-dvh flex-1 flex-col">{children}</div>
+            </SmoothScroll>
+            <SiteChrome position="footer" settings={settings} />
             <AppToaster />
+            <SpeedInsights />
+            <Analytics />
           </TooltipProvider>
         </ThemeProvider>
       </body>

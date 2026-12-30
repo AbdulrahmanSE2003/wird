@@ -1,21 +1,29 @@
 import type { RecitationData, TafsirData } from "./types"
 
+export function matchesTafsirSelection(
+  tafsir: TafsirData | null | undefined,
+  selection: { chapterId: number; from: number; to: number } | null | undefined
+): tafsir is TafsirData {
+  return (
+    !!tafsir &&
+    !!selection &&
+    tafsir.resourceId === 16 &&
+    tafsir.chapterId === selection.chapterId &&
+    tafsir.from === selection.from &&
+    tafsir.to === selection.to &&
+    tafsir.verses.length === selection.to - selection.from + 1 &&
+    tafsir.verses.every(
+      (verse, index) =>
+        verse.verseNumber === selection.from + index && !!verse.text.trim()
+    )
+  )
+}
+
 export function matchesTafsir(
   tafsir: TafsirData | null | undefined,
   recitation: RecitationData
 ): tafsir is TafsirData {
-  return (
-    !!tafsir &&
-    tafsir.resourceId === 16 &&
-    tafsir.chapterId === recitation.chapterId &&
-    tafsir.from === recitation.from &&
-    tafsir.to === recitation.to &&
-    tafsir.verses.length === recitation.verses.length &&
-    tafsir.verses.every(
-      (verse, index) =>
-        verse.verseNumber === recitation.from + index && !!verse.text.trim()
-    )
-  )
+  return matchesTafsirSelection(tafsir, recitation)
 }
 
 /** Convert upstream markup to inert text, retaining all the source's words. */

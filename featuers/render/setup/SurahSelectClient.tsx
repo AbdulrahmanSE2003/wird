@@ -14,6 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { EmptyState } from "@/components/shared/EmptyState"
+import { formatNumber } from "@/lib/format"
 import type { Chapter, ChapterWithAudio } from "@/lib/api/types"
 import { useSetupNavigation } from "./SetupNavigation"
 import { useProgressStore } from "@/lib/store/progress"
@@ -36,7 +37,7 @@ export function SurahSelectClient({
     () =>
       chapters.map((chapter) => ({
         value: String(chapter.chapterNumber),
-        label: `${chapter.chapterNumber}. ${chapter.nameArabic}`,
+        label: `${formatNumber(chapter.chapterNumber)}. ${chapter.nameArabic}`,
         versesCount: chapter.versesCount,
       })),
     [chapters]
@@ -79,7 +80,7 @@ export function SurahSelectClient({
                   <div className="flex w-full items-center justify-between gap-3">
                     <span>{item.label}</span>
                     <span className="text-xs text-muted-foreground">
-                      {item.versesCount} آية
+                      {formatNumber(item.versesCount)} آية
                     </span>
                   </div>
                 </SelectItem>
@@ -94,7 +95,7 @@ export function SurahSelectClient({
         </SelectContent>
       </Select>
       {selectedChapterId && !currentValue && (
-        <p role="alert" className="text-sm text-muted-foreground">
+        <p role="status" className="text-sm text-muted-foreground">
           السورة المختارة غير متاحة لهذا القارئ، اختر سورة أخرى.
         </p>
       )}

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import { Dialog } from "radix-ui"
 import { RefreshCw, X } from "lucide-react"
+import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 
 type Topic = {
@@ -21,10 +22,8 @@ type Topic = {
 export default function WaitingTopic() {
   const [topic, setTopic] = useState<Topic | null>(null)
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(false)
   const load = async (previous = "") => {
     setLoading(true)
-    setError(false)
     try {
       const response = await fetch(
         `/api/waiting-topic?previous=${encodeURIComponent(previous)}`,
@@ -34,7 +33,9 @@ export default function WaitingTopic() {
       const result = await response.json()
       setTopic(result.data)
     } catch {
-      setError(true)
+      toast.error("تعذر تحميل الموضوع، حاول مرة أخرى.", {
+        id: "waiting-topic-error",
+      })
     } finally {
       setLoading(false)
     }
@@ -51,7 +52,11 @@ export default function WaitingTopic() {
       })
       .then((result) => setTopic(result.data))
       .catch(() => {
-        if (!controller.signal.aborted) setError(true)
+        if (!controller.signal.aborted) {
+          toast.error("تعذر تحميل الموضوع، حاول مرة أخرى.", {
+            id: "waiting-topic-error",
+          })
+        }
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false)
@@ -59,8 +64,12 @@ export default function WaitingTopic() {
     return () => controller.abort()
   }, [])
 
-  const preview = topic?.explanation.split(/\s+/).slice(0, 75).join(" ") ?? ""
-  const hasMore = (topic?.explanation.split(/\s+/).length ?? 0) > 75
+  const previewWords = topic ? [...topic.explanation.matchAll(/\S+/gu)] : []
+  const hasMore = previewWords.length > 75
+  const previewEnd = hasMore
+    ? previewWords[74].index! + previewWords[74][0].length
+    : undefined
+  const preview = topic?.explanation.slice(0, previewEnd) ?? ""
   return (
     <div className="space-y-4 rounded-lg bg-secondary/60 p-5">
       {loading && !topic ? (
@@ -68,11 +77,6 @@ export default function WaitingTopic() {
           بنجهز لك موضوعًا تقرأه...
         </p>
       ) : null}
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          تعذر تحميل الموضوع، حاول مرة أخرى.
-        </p>
-      )}
       {topic && (
         <>
           <p className="text-xs font-medium text-primary">
@@ -88,16 +92,38 @@ export default function WaitingTopic() {
           <p className="text-xs text-muted-foreground">
             {topic.attribution} · {topic.grade}
           </p>
-          <p className="text-sm leading-7 text-muted-foreground">
+          <p className="text-xs font-medium text-muted-foreground">
+            {hasMore ? "مقتطف من الشرح" : "الشرح"}
+          </p>
+          <p className="text-sm leading-7 whitespace-pre-line text-muted-foreground">
             {preview}
             {hasMore ? "…" : ""}
           </p>
           <Dialog.Root>
-            <Dialog.Trigger asChild>
-              <Button type="button" variant="outline" size="sm">
-                اقرأ الموضوع كاملًا
+            <div className="flex flex-wrap items-center gap-2 border-t border-border/60 pt-4">
+              <Dialog.Trigger asChild>
+                <Button type="button" variant="outline" size="sm">
+                  اقرأ الموضوع كاملًا
+                </Button>
+              </Dialog.Trigger>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                disabled={loading}
+                onClick={() => void load(topic.id)}
+              >
+                <RefreshCw className="size-4" aria-hidden="true" /> موضوع آخر
               </Button>
-            </Dialog.Trigger>
+              <a
+                href={topic.sourceUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="w-full pt-1 text-xs leading-5 text-primary underline underline-offset-4"
+              >
+                المصدر: {topic.sourceName}
+              </a>
+            </div>
             <Dialog.Portal>
               <Dialog.Overlay className="wird-dialog-backdrop fixed inset-0 z-50 bg-black/55" />
               <Dialog.Content
@@ -115,13 +141,14 @@ export default function WaitingTopic() {
                     </Dialog.Title>
                   </div>
                   <Dialog.Close asChild>
-                    <button
+                    <Button
                       type="button"
+                      variant="ghost"
+                      size="icon"
                       aria-label="إغلاق"
-                      className="rounded p-2 hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
                     >
                       <X className="size-5" />
-                    </button>
+                    </Button>
                   </Dialog.Close>
                 </div>
                 <Dialog.Description className="sr-only">
@@ -160,17 +187,19 @@ export default function WaitingTopic() {
           </Dialog.Root>
         </>
       )}
-      <div>
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          disabled={loading}
-          onClick={() => void load(topic?.id)}
-        >
-          <RefreshCw className="size-4" aria-hidden="true" /> موضوع آخر
-        </Button>
-      </div>
+      {!topic && !loading && (
+        <div>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            disabled={loading}
+            onClick={() => void load()}
+          >
+            <RefreshCw className="size-4" aria-hidden="true" /> موضوع آخر
+          </Button>
+        </div>
+      )}
     </div>
   )
 }

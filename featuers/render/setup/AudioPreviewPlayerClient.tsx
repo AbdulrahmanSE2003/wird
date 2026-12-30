@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import { Pause, Play } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
+import { formatClock, formatNumber } from "@/lib/format"
 
 export type AudioPreviewPlayerClientProps = {
   audioUrl: string | null
@@ -13,11 +14,6 @@ export type AudioPreviewPlayerClientProps = {
   startMs: number | null
   endMs: number | null
   loading?: boolean
-}
-
-function formatTime(seconds: number) {
-  const safe = Math.max(0, Math.floor(seconds))
-  return `${String(Math.floor(safe / 60)).padStart(2, "0")}:${String(safe % 60).padStart(2, "0")}`
 }
 
 export function AudioPreviewPlayerClient({ audioUrl, chapterName, from, to, startMs, endMs, loading = false }: AudioPreviewPlayerClientProps) {
@@ -107,10 +103,10 @@ export function AudioPreviewPlayerClient({ audioUrl, chapterName, from, to, star
         {isPlaying ? <Pause className="h-5 w-5" aria-hidden="true" /> : <Play className="h-5 w-5" aria-hidden="true" />}
       </Button>
       <div className="min-w-0 flex-1 space-y-2">
-        <p className="text-sm font-medium">معاينة التلاوة{valid ? ` — ${chapterName} (${from}–${to})` : ""}</p>
+        <p className="text-sm font-medium">معاينة التلاوة{valid ? ` — ${chapterName} (${formatNumber(from)}–${formatNumber(to)})` : ""}</p>
         {loading || buffering ? <p role="status" className="text-xs text-muted-foreground">جارٍ تحميل التلاوة...</p> : valid ? (
           <div className="flex items-center gap-3" dir="ltr">
-            <span className="text-xs tabular-nums">{formatTime(elapsed >= duration ? Math.ceil(duration) : elapsed)} / {formatTime(Math.ceil(duration))}</span>
+            <span className="font-sans text-xs tabular-nums">{formatClock(elapsed >= duration ? Math.ceil(duration) : elapsed)} / {formatClock(Math.ceil(duration))}</span>
             <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-accent" aria-hidden="true">
               <div className="h-full bg-primary" style={{ width: `${Math.min(100, (elapsed / duration) * 100)}%` }} />
             </div>

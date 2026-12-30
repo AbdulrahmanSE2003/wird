@@ -10,7 +10,10 @@
     "lint": "eslint",
     "format": "prettier --write \"**/*.{ts,tsx}\"",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "db:migrate": "node --env-file-if-exists=.env.local scripts/run-migrations.mjs",
+    "db:seed-media": "node --env-file-if-exists=.env.local scripts/seed-media.mjs",
+    "admin:password": "node scripts/admin-password.mjs"
   },
   "dependencies": {
     "@ffmpeg/core": "^0.13.0",
@@ -24,6 +27,8 @@
     "@fontsource/scheherazade-new": "^5.3.1",
     "@fontsource/tajawal": "^5.3.1",
     "@neondatabase/serverless": "^1.2.2",
+    "@vercel/analytics": "^2.0.1",
+    "@vercel/speed-insights": "^2.1.1",
     "axios": "^1.22.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",

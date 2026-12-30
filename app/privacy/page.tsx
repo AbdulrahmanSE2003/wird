@@ -1,62 +1,116 @@
 import type { Metadata } from "next"
+import Link from "next/link"
+import { Mail, ShieldCheck } from "lucide-react"
+import { PageHero } from "@/components/site/page-hero"
+import { Button } from "@/components/ui/button"
+import { pageMetadata } from "@/lib/seo"
+import { getPublicSiteSettings } from "@/lib/settings/queries"
 
-export const metadata: Metadata = {
-  title: "الخصوصية — وِرْد",
+export const metadata: Metadata = pageMetadata({
+  title: "سياسة الخصوصية",
   description:
-    "سياسة الخصوصية في وِرْد: لا حسابات، لا سجل مشاريع على الخادم، والمعالجة تتم على جهازك.",
-}
+    "سياسة الخصوصية في وِرْد: لا حسابات، لا سجل مشاريع على الخادم، والمعالجة والتصدير يتمان على جهازك داخل المتصفح.",
+  path: "/privacy",
+})
 
 const items = [
   {
     title: "حفظ مؤقت لتقدمك",
-    body: "تُحفظ اختيارات مشروعك مؤقتًا في متصفحك لتتمكن من متابعة العمل، وتُمسح بعد اكتمال التصدير. يمكنك أيضًا مسح بيانات الموقع من إعدادات متصفحك.",
+    body: "تُحفظ اختيارات مشروعك (القارئ، الآيات، الخلفية، إعدادات النص) في متصفحك لمدة ساعتين من آخر تعديل لتتمكن من متابعة العمل، ثم تُمسح تلقائيًا، كما تُمسح بعد اكتمال التصدير. يمكنك أيضًا مسح بيانات الموقع من إعدادات متصفحك في أي وقت.",
   },
   {
-    title: "لا يتطلب حساباً أو تسجيلاً",
-    body: "لا توجد حسابات مستخدمين أو ملفات شخصية أو تسجيل دخول لاستخدام المنصة.",
+    title: "قوالب المظهر التي تحفظها",
+    body: "إذا حفظت قالب مظهر من زر «القوالب»، يبقى محفوظًا في متصفحك حتى تحذفه بنفسك أو تمسح بيانات الموقع؛ فالقوالب لا تنتهي بمرور الوقت.",
   },
   {
-    title: "لا يتم حفظ سجل مشاريع على الخادم",
-    body: "لا تحتفظ المنصة بسجل للمقاطع التي أنشأتها أو تاريخ مشاريعك على خوادمها.",
+    title: "لا يتطلب حسابًا أو تسجيلًا",
+    body: "لا توجد حسابات مستخدمين ولا ملفات شخصية ولا تسجيل دخول لاستخدام منصة وِرْد. لا نجمع اسمك أو بريدك الإلكتروني لمجرد استخدام الأداة.",
+  },
+  {
+    title: "لا نحفظ سجل مشاريع على الخادم",
+    body: "لا تحتفظ المنصة بسجل للمقاطع التي أنشأتها أو لاختياراتك على خوادمها، ولا نرفع ملفات الفيديو الناتجة إلى أي مكان.",
   },
   {
     title: "المعالجة والتصدير على جهازك",
-    body: "يتم تجهيز الفيديو المختار وتصديره محلياً داخل متصفحك على جهازك، بينما تُجلب ملفات التلاوات ومكتبة الخلفيات (الفيديوهات والصور) من المنصة عند اختيارك لها.",
+    body: "تتم عملية تجهيز المقطع ودمج الصوت والآيات وتصدير الفيديو محليًا داخل متصفحك على جهازك. تُجلب فقط ملفات التلاوة والخلفيات من خدمات المنصة عند اختيارها.",
+  },
+  {
+    title: "الصورة التي ترفعها من جهازك",
+    body: "إذا اخترت استخدام صورة خاصة كخلفية، تبقى داخل متصفحك كرابط مؤقت ولا تُرفع إلى خوادمنا. لا تُحفظ الصورة ضمن اختيارات المشروع المحفوظة محليًا.",
+  },
+  {
+    title: "بيانات القرآن الكريم ومصادرها",
+    body: "تُجلب نصوص الآيات والتلاوات والتفسير عبر خدمات Quran Foundation المرتبطة بالمنصة. تخضع معالجة تلك الخدمات لسياساتها الخاصة، ولا نرسل إليها بيانات شخصية عنك.",
+  },
+  {
+    title: "سجلات الاستضافة التقنية",
+    body: "قد تعالج خدمات الاستضافة والبنية التحتية سجلات تقنية اعتيادية مثل عنوان IP ووقت الطلب ونوع المتصفح لأغراض تشغيل الخدمة وتأمينها وتحسين أدائها.",
+  },
+  {
+    title: "التواصل معنا وحقوقك",
+    body: "عند مراسلتنا عبر البريد الإلكتروني نستخدم بياناتك للرد على استفسارك فقط. يمكنك طلب مراجعة أو حذف أي مراسلات سابقة عبر نفس البريد.",
   },
 ]
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  const settings = await getPublicSiteSettings()
   return (
-    <div className="flex min-h-screen flex-col bg-surface text-on-surface">
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-6 py-10 sm:py-12">
-        <div className="flex flex-col gap-2">
-          <p className="text-[12px] leading-4 font-medium text-on-surface-variant sm:hidden">
-            الخصوصية
-          </p>
-          <h1 className="text-[28px] leading-[38px] font-semibold text-on-surface sm:text-[32px] sm:leading-[42px]">
-            الخصوصية
-          </h1>
-          <p className="max-w-[42rem] text-[16px] leading-[26px] text-pretty text-on-surface-variant">
-            نحرص على توضيح آلية عمل وِرْد بشفافية تامة:
-          </p>
-        </div>
-
-        <div className="divide-y divide-outline-variant overflow-hidden rounded-lg border border-outline-variant bg-surface-container-lowest">
-          {items.map((item) => (
-            <section
-              key={item.title}
-              className="flex flex-col gap-1.5 p-5 sm:p-6"
-            >
-              <h2 className="text-[16px] leading-6 font-semibold text-on-surface">
-                {item.title}
-              </h2>
-              <p className="text-[14px] leading-[22px] text-on-surface-variant">
-                {item.body}
+    <>
+      <main id="main-content" className="flex-1">
+        <PageHero
+          eyebrow="الثقة والشفافية"
+          title="سياسة الخصوصية"
+          description="نحرص على توضيح آلية عمل وِرْد بشفافية تامة: لا حسابات، ولا مشاريع محفوظة على خوادمنا، والتجهيز يتم على جهازك."
+        />
+        <div className="mx-auto max-w-4xl px-5 py-14 sm:px-8 lg:py-20">
+          <div className="mb-8 flex items-start gap-3 rounded-2xl border border-primary/25 bg-primary-container/50 p-4 text-sm leading-7 text-on-surface-variant">
+            <ShieldCheck
+              className="mt-0.5 size-5 shrink-0 text-primary"
+              aria-hidden="true"
+            />
+            <p>
+              باختصار: نُقلّل ما نجمعه إلى الحد الأدنى، ولا نبيع بياناتك ولا
+              نستخدمها لأغراض إعلانية.
+            </p>
+          </div>
+          <div className="divide-y divide-outline-variant overflow-hidden rounded-2xl border border-outline-variant bg-card">
+            {items.map((item) => (
+              <section key={item.title} className="p-5 sm:p-6">
+                <h2 className="text-base font-semibold text-on-surface">
+                  {item.title}
+                </h2>
+                <p className="mt-2 text-sm leading-7 text-on-surface-variant">
+                  {item.body}
+                </p>
+              </section>
+            ))}
+          </div>
+          {settings.contactEmail ? (
+            <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-outline-variant bg-surface-container-low p-5">
+              <p className="text-sm leading-7 text-on-surface-variant">
+                لأي استفسار بخصوص الخصوصية تواصل معنا على{" "}
+                <a
+                  href={`mailto:${settings.contactEmail}`}
+                  className="font-semibold text-primary underline-offset-4 hover:underline"
+                  dir="ltr"
+                >
+                  {settings.contactEmail}
+                </a>
               </p>
-            </section>
-          ))}
+              <Button
+                asChild
+                variant="outline"
+                className="gap-2 rounded-xl border-outline-variant bg-card"
+              >
+                <Link href="/contact">
+                  <Mail className="size-4 text-primary" aria-hidden="true" />
+                  صفحة التواصل
+                </Link>
+              </Button>
+            </div>
+          ) : null}
         </div>
       </main>
-    </div>
+    </>
   )
 }

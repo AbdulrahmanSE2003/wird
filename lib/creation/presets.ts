@@ -15,6 +15,87 @@ export type StylePreset = {
   text: TextSettings
 }
 
+export type BuiltInStyle = {
+  id: string
+  name: string
+  hint: string
+  video: Partial<
+    Pick<VideoSettings, "filter" | "blur" | "overlayColor" | "overlayOpacity">
+  >
+  text: Partial<
+    Pick<
+      TextSettings,
+      | "font"
+      | "weight"
+      | "color"
+      | "background"
+      | "backgroundColor"
+      | "backgroundOpacity"
+    >
+  >
+}
+
+/** One-click starting styles. Media, recitation and dimensions stay untouched. */
+export const BUILTIN_STYLES: BuiltInStyle[] = [
+  {
+    id: "calm",
+    name: "هادئ",
+    hint: "ألوان مطفية ونص أبيض واضح",
+    video: {
+      filter: "muted",
+      blur: 1,
+      overlayColor: "#000000",
+      overlayOpacity: 15,
+    },
+    text: {
+      font: "naskh",
+      weight: 400,
+      color: "#ffffff",
+      background: true,
+      backgroundColor: "#000000",
+      backgroundOpacity: 56,
+    },
+  },
+  {
+    id: "night",
+    name: "ليلي",
+    hint: "فلتر أحادي وتباين أعلى",
+    video: {
+      filter: "mono",
+      blur: 2,
+      overlayColor: "#101a28",
+      overlayOpacity: 30,
+    },
+    text: {
+      font: "cairo",
+      weight: 700,
+      color: "#ffffff",
+      background: true,
+      backgroundColor: "#111827",
+      backgroundOpacity: 65,
+    },
+  },
+  {
+    id: "warm",
+    name: "دافئ",
+    hint: "درجات بنية وخط أميري",
+    video: {
+      filter: "soft",
+      blur: 0,
+      overlayColor: "#654525",
+      overlayOpacity: 20,
+    },
+    text: {
+      font: "amiri",
+      weight: 400,
+      color: "#fff8e7",
+      background: true,
+      backgroundColor: "#302419",
+      backgroundOpacity: 60,
+    },
+  },
+]
+
 /** A preset is an explicit whitelist: media and recitation never enter storage. */
 export function snapshotPreset(
   name: string,
@@ -82,7 +163,7 @@ export function snapshotPreset(
       font,
       preset,
       size,
-      weight,
+      weight: ["amiri", "uthmani"].includes(font) ? 400 : weight,
       backgroundColor,
       backgroundOpacity,
       color,
@@ -190,6 +271,6 @@ export function writePresets(
   presets: StylePreset[]
 ) {
   if (presets.length > MAX_PRESETS)
-    throw new Error("لا يمكن حفظ أكثر من ٣ بريسيتات")
+    throw new Error("لا يمكن حفظ أكثر من ٣ قوالب")
   storage.setItem(PRESET_STORAGE_KEY, JSON.stringify(presets))
 }

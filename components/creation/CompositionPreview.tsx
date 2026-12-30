@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button"
 import { Slider } from "@/components/ui/slider"
 import { Pause, Play } from "lucide-react"
 import Image from "next/image"
+import { toast } from "sonner"
+import { formatClock } from "@/lib/format"
 import { useProgressStore } from "@/lib/store/progress"
 import { matchesTafsir } from "@/lib/creation/tafsir"
 import { resolveAsset } from "@/lib/creation/assets"
@@ -49,8 +51,6 @@ function loadResources() {
       throw error
     }))
 }
-const format = (time: number) =>
-  `${Math.floor(time / 60)}:${String(Math.floor(time % 60)).padStart(2, "0")}`
 export default function CompositionPreview({
   recitation,
 }: {
@@ -66,7 +66,6 @@ export default function CompositionPreview({
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [playing, setPlaying] = useState(false)
   const [time, setTime] = useState(0)
-  const [error, setError] = useState("")
   const duration = (recitation.endMs - recitation.startMs) / 1000
   const { width, height } = RESOLUTIONS[video.ratio] ?? RESOLUTIONS["9:16"]
   const verse = recitation.verses.find(
@@ -122,13 +121,18 @@ export default function CompositionPreview({
             drawOverlay(canvas, null, { ...text, enabled: false }, logo, 1, {
               clear,
             })
-            setError("")
           } catch (e) {
-            setError(e instanceof Error ? e.message : "تعذر عرض النص")
+            toast.error(
+              e instanceof Error ? e.message : "تعذر عرض النص",
+              { id: "preview-error" }
+            )
           }
       })
       .catch(() => {
-        if (active) setError("تعذر تحميل الخط أو الشعار")
+        if (active)
+          toast.error("تعذر تحميل الخط أو الشعار", {
+            id: "preview-error",
+          })
       })
     return () => {
       active = false
@@ -219,7 +223,9 @@ export default function CompositionPreview({
         true
       )
     } catch {
-      setError("تعذر تشغيل التلاوة، تحقق من الاتصال بالمصدر")
+      toast.error("تعذر تشغيل التلاوة، تحقق من الاتصال بالمصدر", {
+        id: "preview-error",
+      })
     }
   }
   return (
@@ -312,7 +318,9 @@ export default function CompositionPreview({
           setPlaying(false)
           bgRef.current?.pause()
         }}
-        onError={() => setError("تعذر تحميل صوت التلاوة")}
+        onError={() =>
+          toast.error("تعذر تحميل صوت التلاوة", { id: "preview-error" })
+        }
       />
       <div className="flex items-center gap-3">
         <Button
@@ -333,15 +341,10 @@ export default function CompositionPreview({
           onValueChange={([value]) => seek(value)}
           className="min-w-0 flex-1 accent-primary"
         />
-        <span className="text-xs tabular-nums" dir="ltr">
-          {format(time)} / {format(duration)}
+        <span className="font-sans text-xs tabular-nums" dir="ltr">
+          {formatClock(time)} / {formatClock(duration)}
         </span>
       </div>
-      {error && (
-        <p role="alert" className="text-xs text-destructive">
-          {error}
-        </p>
-      )}
     </section>
   )
 }

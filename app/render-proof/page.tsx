@@ -6,6 +6,7 @@ import {
   type Composition,
   type Ratio,
 } from "@/lib/creation/types"
+import { Button } from "@/components/ui/button"
 export default function RenderProof() {
   const [message, setMessage] = useState("ready")
   const [url, setUrl] = useState("")
@@ -86,7 +87,7 @@ export default function RenderProof() {
           onChange={(e) => setWatermark(e.target.checked)}
         />
       </label>
-      <button onClick={run}>Run proof</button>
+      <Button onClick={run}>تنفيذ الإثبات</Button>
       <p>{message}</p>
       {url && (
         <>

@@ -5,7 +5,7 @@ import {
   CircleAlert,
   Info,
   TriangleAlert,
-  LoaderCircle,
+  Loader2,
 } from "lucide-react"
 import { useTheme } from "next-themes"
 import { Toaster } from "sonner"
@@ -21,7 +21,7 @@ export function AppToaster() {
         error: <CircleAlert className="size-5 text-destructive" />,
         warning: <TriangleAlert className="size-5 text-primary" />,
         info: <Info className="size-5 text-primary" />,
-        loading: <LoaderCircle className="size-5 animate-spin text-primary" />,
+        loading: <Loader2 className="size-5 animate-spin text-primary" />,
       }}
       toastOptions={{
         classNames: {

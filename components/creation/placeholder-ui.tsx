@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button"
+import { AlertToast } from "@/components/shared/alert-toast"
 import type { ReactNode } from "react"
 import { ImageIcon, Play } from "lucide-react"
 import MockupPreview from "@/components/layout/MockupPreview"
@@ -104,14 +105,14 @@ export function FinalPlaceholder() {
   )
 }
 export function CreationDataError() {
+  const message =
+    "تعذر تحميل نص الآيات أو التوقيتات. تحقق من الاتصال وأعد تحميل الصفحة."
   return (
-    <div
-      role="alert"
-      className="rounded-xl border border-destructive/30 bg-card p-5 text-sm"
-    >
-      <p>
-        تعذر تحميل نص الآيات أو التوقيتات. تحقق من الاتصال وأعد تحميل الصفحة.
-      </p>
-    </div>
+    <>
+      <AlertToast message={message} variant="error" />
+      <div className="rounded-xl border border-destructive/30 bg-card p-5 text-sm">
+        <p>{message}</p>
+      </div>
+    </>
   )
 }

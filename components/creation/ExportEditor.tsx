@@ -1,16 +1,30 @@
 "use client"
 import { useEffect, useRef, useState } from "react"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { TriangleAlert } from "lucide-react"
 import { toast } from "sonner"
 import { HelpTip } from "@/components/shared/HelpTip"
-import Link from "next/link"
 import { clearCompletedProgress, useProgressStore } from "@/lib/store/progress"
 import { creationFilename } from "@/lib/creation/filename"
 import { LOCAL_IMAGE_ID, resolveAsset } from "@/lib/creation/assets"
 import { outputResolution, type RecitationData } from "@/lib/creation/types"
 import { prepareCompletionSound } from "@/lib/creation/completion-sound"
+import { formatDecimal, formatNumber, formatPercent } from "@/lib/format"
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
 import { Switch } from "@/components/ui/switch"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogMedia,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import CompositionPreview from "./CompositionPreview"
 import ExportWaitingRoom from "./ExportWaitingRoom"
 
@@ -20,6 +34,7 @@ export default function ExportEditor({
 }: {
   recitation: RecitationData
 }) {
+  const router = useRouter()
   const video = useProgressStore((s) => s.video),
     text = useProgressStore((s) => s.text)
   const [stage, setStage] = useState(""),
@@ -36,6 +51,7 @@ export default function ExportEditor({
   const [completedVideo, setCompletedVideo] = useState<typeof video | null>(
     null
   )
+  const [pendingHref, setPendingHref] = useState<string | null>(null)
   const toastRef = useRef<string | number | null>(null)
   const jobRef = useRef<Job | null>(null)
   const soundRef = useRef<ReturnType<typeof prepareCompletionSound>>(null)
@@ -51,27 +67,39 @@ export default function ExportEditor({
       if (urlRef.current) URL.revokeObjectURL(urlRef.current)
     }
   }, [])
+  const leaveGuardActive = busy || (Boolean(resultUrl) && !downloaded)
   useEffect(() => {
-    if (!busy && (!resultUrl || downloaded)) return
+    if (!leaveGuardActive) return
     const beforeUnload = (event: BeforeUnloadEvent) => {
       event.preventDefault()
       event.returnValue = ""
     }
     const onNavigate = (event: MouseEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      )
+        return
       const target =
         event.target instanceof Element ? event.target.closest("a[href]") : null
+      if (!target || target.hasAttribute("download")) return
+      if (target.getAttribute("target") === "_blank") return
+      const href = target.getAttribute("href")
       if (
-        target &&
-        !target.hasAttribute("download") &&
-        !window.confirm(
-          busy
-            ? "التصدير لم يكتمل بعد. هل تريد مغادرة الصفحة؟"
-            : "لم تنزّل الفيديو بعد. هل تريد مغادرة الصفحة؟"
-        )
-      ) {
-        event.preventDefault()
-        event.stopPropagation()
-      }
+        !href ||
+        href.startsWith("#") ||
+        href.startsWith("mailto:") ||
+        href.startsWith("tel:") ||
+        href.startsWith("javascript:")
+      )
+        return
+      event.preventDefault()
+      event.stopPropagation()
+      setPendingHref(href)
     }
     window.addEventListener("beforeunload", beforeUnload)
     document.addEventListener("click", onNavigate, true)
@@ -79,7 +107,7 @@ export default function ExportEditor({
       window.removeEventListener("beforeunload", beforeUnload)
       document.removeEventListener("click", onNavigate, true)
     }
-  }, [busy, resultUrl, downloaded])
+  }, [leaveGuardActive])
   const enableNotification = async () => {
     if (!("Notification" in window)) {
       toast.info("المتصفح لا يدعم تنبيهات سطح المكتب")
@@ -132,7 +160,7 @@ export default function ExportEditor({
             const progress =
               value.fraction == null
                 ? ""
-                : ` • ${Math.floor(value.fraction * 100)}٪`
+                : ` • ${formatPercent(value.fraction * 100)}`
             const message = value.stage + progress
             if (message !== lastToast) {
               lastToast = message
@@ -225,7 +253,8 @@ export default function ExportEditor({
             <div className="flex justify-between">
               <dt>التلاوة</dt>
               <dd>
-                {recitation.chapterName} ({recitation.from}–{recitation.to})
+                {recitation.chapterName} ({formatNumber(recitation.from)}–
+                {formatNumber(recitation.to)})
               </dd>
             </div>
             <div className="flex justify-between">
@@ -260,7 +289,7 @@ export default function ExportEditor({
             <div className="flex justify-between">
               <dt>المدة</dt>
               <dd>
-                {((recitation.endMs - recitation.startMs) / 1000).toFixed(1)}{" "}
+                {formatDecimal((recitation.endMs - recitation.startMs) / 1000, 1)}{" "}
                 ثانية
               </dd>
             </div>
@@ -294,12 +323,13 @@ export default function ExportEditor({
                 ).map(([quality, label]) => {
                   const size = outputResolution(video.ratio, quality)
                   return (
-                    <button
+                    <Button
                       key={quality}
                       type="button"
+                      variant="outline"
                       aria-pressed={(video.quality ?? "standard") === quality}
                       onClick={() => setVideo({ quality })}
-                      className="rounded-lg border border-border bg-background px-3 py-2 text-right text-sm transition-colors duration-200 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:border-primary aria-pressed:bg-primary/10"
+                      className="h-auto flex-col items-start justify-start gap-0 rounded-lg px-3 py-2 text-right whitespace-normal aria-pressed:border-primary aria-pressed:bg-primary/10"
                     >
                       <span className="block font-medium">{label}</span>
                       <span
@@ -308,7 +338,7 @@ export default function ExportEditor({
                       >
                         {size.width} × {size.height}
                       </span>
-                    </button>
+                    </Button>
                   )
                 })}
               </div>
@@ -388,8 +418,8 @@ export default function ExportEditor({
             <div className="space-y-2">
               <div className="flex justify-between text-xs text-muted-foreground">
                 <span>{busy ? "تقدم المرحلة الحالية" : "اكتمل"}</span>
-                <span dir="ltr" className="tabular-nums">
-                  {Math.floor(fraction * 100)}%
+                <span className="font-sans tabular-nums">
+                  {formatPercent(fraction * 100)}
                 </span>
               </div>
               <Progress
@@ -398,11 +428,6 @@ export default function ExportEditor({
                 value={fraction * 100}
               />
             </div>
-          )}
-          {error && (
-            <p role="alert" className="text-sm text-destructive">
-              {error}
-            </p>
           )}
           {busy ? (
             <Button
@@ -458,6 +483,43 @@ export default function ExportEditor({
           />
         )}
       </div>
+
+      <AlertDialog
+        open={Boolean(pendingHref)}
+        onOpenChange={(open) => {
+          if (!open) setPendingHref(null)
+        }}
+      >
+        <AlertDialogContent dir="rtl">
+          <AlertDialogHeader>
+            <AlertDialogMedia className="bg-primary/10 text-primary">
+              <TriangleAlert aria-hidden="true" />
+            </AlertDialogMedia>
+            <AlertDialogTitle>
+              {busy ? "التصدير لم يكتمل بعد" : "لم تنزّل الفيديو بعد"}
+            </AlertDialogTitle>
+            <AlertDialogDescription className="leading-7">
+              {busy
+                ? "إذا غادرت الصفحة الآن سيتم إلغاء عملية التصدير الجارية. هل تريد مغادرة الصفحة؟"
+                : "الفيديو جاهز لكنك لم تنزّله بعد. إذا غادرت الصفحة قد تفقد النسخة الجاهزة. هل تريد مغادرة الصفحة؟"}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>البقاء في الصفحة</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                const href = pendingHref
+                setPendingHref(null)
+                if (!href) return
+                if (href.startsWith("/")) router.push(href)
+                else window.location.assign(href)
+              }}
+            >
+              مغادرة الصفحة
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

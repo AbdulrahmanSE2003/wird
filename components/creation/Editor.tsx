@@ -2,6 +2,8 @@
 import Image from "next/image"
 import { useEffect, useRef, useState } from "react"
 import { ChevronDown, Upload } from "lucide-react"
+import { toast } from "sonner"
+import { formatNumber } from "@/lib/format"
 import { HelpTip } from "@/components/shared/HelpTip"
 import { useProgressStore } from "@/lib/store/progress"
 import { matchesTafsir, tafsirPlainText } from "@/lib/creation/tafsir"
@@ -10,11 +12,10 @@ import {
   resolveAsset,
   LOCAL_IMAGE_ID,
   type LocalImage,
-  MEDIA_ASSETS,
-  MEDIA_CATEGORIES,
   type MediaAsset,
   type MediaCategory,
 } from "@/lib/creation/assets"
+import { useMediaCatalog } from "@/components/media/media-catalog-provider"
 import type { Ratio, RecitationData, TextSettings } from "@/lib/creation/types"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -28,7 +29,6 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import CompositionPreview from "./CompositionPreview"
-import PresetManager from "./PresetManager"
 
 const card = "space-y-4 rounded-xl border bg-card p-5"
 function Choice({
@@ -162,12 +162,18 @@ function MediaThumbnail({ item }: { item: MediaAsset }) {
   )
 }
 export function VideoEditor({ recitation }: { recitation: RecitationData }) {
+  const { assets: mediaAssets, categories: mediaCategories } = useMediaCatalog()
   const video = useProgressStore((s) => s.video),
     setVideo = useProgressStore((s) => s.setVideo)
   const localImage = useProgressStore((s) => s.localImage)
   const setLocalImage = useProgressStore((s) => s.setLocalImage)
   const asset = resolveAsset(video.assetId, localImage)
-  const [imageError, setImageError] = useState("")
+  const firstCategoryFor = (type: "image" | "video"): MediaCategory | null =>
+    mediaCategories.find((category) =>
+      mediaAssets.some(
+        (item) => item.type === type && item.category === category.id
+      )
+    )?.id ?? null
   const [validatingImage, setValidatingImage] = useState(false)
   const uploadVersion = useRef(0)
   useEffect(
@@ -178,14 +184,13 @@ export function VideoEditor({ recitation }: { recitation: RecitationData }) {
   )
   const uploadImage = async (file: File) => {
     const version = ++uploadVersion.current
-    setImageError("")
     const allowed = ["image/jpeg", "image/png", "image/webp"]
     if (!allowed.includes(file.type)) {
-      setImageError("اختار صورة بصيغة JPG أو PNG أو WebP.")
+      toast.error("اختار صورة بصيغة JPG أو PNG أو WebP.")
       return
     }
     if (file.size === 0 || file.size > 20 * 1024 * 1024) {
-      setImageError("اختار صورة حجمها لا يزيد عن ٢٠ ميجابايت.")
+      toast.error("اختار صورة حجمها لا يزيد عن ٢٠ ميجابايت.")
       return
     }
     setValidatingImage(true)
@@ -206,9 +211,10 @@ export function VideoEditor({ recitation }: { recitation: RecitationData }) {
         mimeType: file.type as LocalImage["mimeType"],
       })
       setMediaType("image")
+      toast.success("تم استخدام صورتك كخلفية.")
     } catch {
       if (version === uploadVersion.current)
-        setImageError("تعذر فتح الصورة. جرّب صورة تانية.")
+        toast.error("تعذر فتح الصورة. جرّب صورة تانية.")
     } finally {
       URL.revokeObjectURL(temporaryUrl)
       if (version === uploadVersion.current) setValidatingImage(false)
@@ -218,91 +224,17 @@ export function VideoEditor({ recitation }: { recitation: RecitationData }) {
     asset?.type ?? "image"
   )
   const [openCategory, setOpenCategory] = useState<MediaCategory | null>(
-    asset?.category ?? "islamic"
+    asset?.category ?? firstCategoryFor(asset?.type ?? "image")
   )
   const choose = (id: string) => {
     uploadVersion.current++
     setValidatingImage(false)
-    setImageError("")
     const a = getAsset(id)
     if (a) setVideo({ assetId: id })
   }
   return (
     <div className="grid gap-5 lg:grid-cols-2">
       <div className="space-y-4">
-        <PresetManager recitation={recitation} />
-        <section className={card}>
-          <h3 className="font-semibold">قوالب جاهزة</h3>
-          <p className="text-xs text-muted-foreground">
-            اختر بداية مناسبة، وتقدر تعدّل كل التفاصيل بعدها.
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {[
-              {
-                name: "هادئ",
-                video: {
-                  filter: "muted" as const,
-                  blur: 1,
-                  overlayColor: "#000000",
-                  overlayOpacity: 15,
-                },
-                text: {
-                  font: "naskh" as const,
-                  weight: 400 as const,
-                  color: "#ffffff",
-                  background: true,
-                  backgroundColor: "#000000",
-                  backgroundOpacity: 56,
-                },
-              },
-              {
-                name: "ليلي",
-                video: {
-                  filter: "mono" as const,
-                  blur: 2,
-                  overlayColor: "#101a28",
-                  overlayOpacity: 30,
-                },
-                text: {
-                  font: "cairo" as const,
-                  weight: 700 as const,
-                  color: "#ffffff",
-                  background: true,
-                  backgroundColor: "#111827",
-                  backgroundOpacity: 65,
-                },
-              },
-              {
-                name: "دافئ",
-                video: {
-                  filter: "soft" as const,
-                  blur: 0,
-                  overlayColor: "#654525",
-                  overlayOpacity: 20,
-                },
-                text: {
-                  font: "amiri" as const,
-                  weight: 400 as const,
-                  color: "#fff8e7",
-                  background: true,
-                  backgroundColor: "#302419",
-                  backgroundOpacity: 60,
-                },
-              },
-            ].map((item) => (
-              <Button
-                key={item.name}
-                variant="outline"
-                onClick={() => {
-                  setVideo(item.video)
-                  useProgressStore.getState().setText(item.text)
-                }}
-              >
-                {item.name}
-              </Button>
-            ))}
-          </div>
-        </section>
         <section className={card}>
           <h3 className="font-semibold">الخلفية</h3>
           <p className="text-xs text-muted-foreground">
@@ -348,11 +280,6 @@ export function VideoEditor({ recitation }: { recitation: RecitationData }) {
                 صورتك مستخدمة كخلفية
               </p>
             )}
-            {imageError && (
-              <p role="alert" className="text-xs text-destructive">
-                {imageError}
-              </p>
-            )}
           </div>
           <div className="flex gap-2" role="group" aria-label="نوع الخلفية">
             <Button
@@ -361,7 +288,7 @@ export function VideoEditor({ recitation }: { recitation: RecitationData }) {
               aria-pressed={mediaType === "image"}
               onClick={() => {
                 setMediaType("image")
-                setOpenCategory("islamic")
+                setOpenCategory(firstCategoryFor("image"))
               }}
             >
               الصور
@@ -372,7 +299,7 @@ export function VideoEditor({ recitation }: { recitation: RecitationData }) {
               aria-pressed={mediaType === "video"}
               onClick={() => {
                 setMediaType("video")
-                setOpenCategory("peace")
+                setOpenCategory(firstCategoryFor("video"))
               }}
             >
               الفيديوهات
@@ -382,65 +309,63 @@ export function VideoEditor({ recitation }: { recitation: RecitationData }) {
             data-lenis-prevent=""
             className="max-h-96 space-y-2 overflow-y-auto overscroll-contain pr-1"
           >
-            {(Object.keys(MEDIA_CATEGORIES) as MediaCategory[]).map(
-              (category) => {
-                const items = MEDIA_ASSETS.filter(
-                  (item) =>
-                    item.type === mediaType && item.category === category
-                )
-                if (!items.length) return null
-                const expanded = openCategory === category
-                return (
-                  <section key={category} className="space-y-2">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      className="flex h-auto w-full items-center justify-between gap-2 rounded-none border-0 border-b px-0 py-2 text-start text-sm font-medium hover:text-primary focus-visible:outline-2 focus-visible:outline-ring"
-                      aria-expanded={expanded}
-                      aria-controls={`media-${mediaType}-${category}`}
-                      onClick={() =>
-                        setOpenCategory((current) =>
-                          current === category ? null : category
-                        )
-                      }
-                    >
-                      <span>
-                        {MEDIA_CATEGORIES[category]}{" "}
-                        <span className="text-xs text-muted-foreground">
-                          ({items.length})
-                        </span>
+            {mediaCategories.map((category) => {
+              const items = mediaAssets.filter(
+                (item) =>
+                  item.type === mediaType && item.category === category.id
+              )
+              if (!items.length) return null
+              const expanded = openCategory === category.id
+              return (
+                <section key={category.id} className="space-y-2">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="flex h-auto w-full items-center justify-between gap-2 rounded-none border-0 border-b px-0 py-2 text-start text-sm font-medium hover:text-primary focus-visible:outline-2 focus-visible:outline-ring"
+                    aria-expanded={expanded}
+                    aria-controls={`media-${mediaType}-${category.id}`}
+                    onClick={() =>
+                      setOpenCategory((current) =>
+                        current === category.id ? null : category.id
+                      )
+                    }
+                  >
+                    <span>
+                      {category.label}{" "}
+                      <span className="text-xs text-muted-foreground">
+                        ({formatNumber(items.length)})
                       </span>
-                      <ChevronDown
-                        aria-hidden="true"
-                        className={`size-4 transition-transform ${expanded ? "rotate-180" : ""}`}
-                      />
-                    </Button>
-                    {expanded && (
-                      <div
-                        id={`media-${mediaType}-${category}`}
-                        className="grid grid-cols-2 gap-2 sm:grid-cols-3"
-                      >
-                        {items.map((item) => (
-                          <Button
-                            variant="outline"
-                            key={item.id}
-                            type="button"
-                            onClick={() => choose(item.id)}
-                            aria-pressed={item.id === video.assetId}
-                            className={`block h-auto overflow-hidden p-0 text-start whitespace-normal ${item.id === video.assetId ? "border-primary ring-2 ring-primary" : "border-border"}`}
-                          >
-                            <MediaThumbnail item={item} />
-                            <span className="block p-2 text-xs leading-5">
-                              {item.label}
-                            </span>
-                          </Button>
-                        ))}
-                      </div>
-                    )}
-                  </section>
-                )
-              }
-            )}
+                    </span>
+                    <ChevronDown
+                      aria-hidden="true"
+                      className={`size-4 transition-transform duration-200 ease-out ${expanded ? "rotate-180" : ""}`}
+                    />
+                  </Button>
+                  {expanded && (
+                    <div
+                      id={`media-${mediaType}-${category.id}`}
+                      className="grid grid-cols-2 gap-2 sm:grid-cols-3"
+                    >
+                      {items.map((item) => (
+                        <Button
+                          variant="outline"
+                          key={item.id}
+                          type="button"
+                          onClick={() => choose(item.id)}
+                          aria-pressed={item.id === video.assetId}
+                          className={`block h-auto overflow-hidden p-0 text-start whitespace-normal ${item.id === video.assetId ? "border-primary ring-2 ring-primary" : "border-border"}`}
+                        >
+                          <MediaThumbnail item={item} />
+                          <span className="block p-2 text-xs leading-5">
+                            {item.label}
+                          </span>
+                        </Button>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              )
+            })}
           </div>
         </section>
         <section className={card}>
@@ -461,7 +386,7 @@ export function VideoEditor({ recitation }: { recitation: RecitationData }) {
             }
           />
           <Range
-            label={`تمويه الخلفية: ${video.blur ?? 0}`}
+            label={`تمويه الخلفية: ${formatNumber(video.blur ?? 0)}`}
             help="يضيف نعومة للصورة أو الفيديو خلف الآيات، من غير ما يموّه الكلام."
             min={0}
             max={8}
@@ -479,7 +404,7 @@ export function VideoEditor({ recitation }: { recitation: RecitationData }) {
             />
           </label>
           <Range
-            label={`قوة طبقة اللون: ${video.overlayOpacity ?? 0}%`}
+            label={`قوة طبقة اللون: ${formatNumber(video.overlayOpacity ?? 0)}٪`}
             help="تضيف طبقة باللون المختار فوق الخلفية. زيادتها تساعد الآيات تظهر بوضوح."
             min={0}
             max={80}
@@ -553,7 +478,6 @@ export function StylingEditor({ recitation }: { recitation: RecitationData }) {
   const tafsir = useProgressStore((s) => s.tafsir)
   const setTafsir = useProgressStore((s) => s.setTafsir)
   const [loadingTafsir, setLoadingTafsir] = useState(false)
-  const [tafsirError, setTafsirError] = useState("")
   const tafsirRequest = useRef<AbortController | null>(null)
   useEffect(
     () => () => {
@@ -565,7 +489,6 @@ export function StylingEditor({ recitation }: { recitation: RecitationData }) {
     if (!enabled) {
       tafsirRequest.current?.abort()
       setText({ tafsirEnabled: false })
-      setTafsirError("")
       return
     }
     if (matchesTafsir(tafsir, recitation)) {
@@ -580,7 +503,6 @@ export function StylingEditor({ recitation }: { recitation: RecitationData }) {
     const controller = new AbortController()
     tafsirRequest.current?.abort()
     tafsirRequest.current = controller
-    setTafsirError("")
     setLoadingTafsir(true)
     try {
       const query = new URLSearchParams({
@@ -620,9 +542,10 @@ export function StylingEditor({ recitation }: { recitation: RecitationData }) {
           ? { position: "center" }
           : {}),
       })
+      toast.success("تم تحميل التفسير وإضافته للمقطع.")
     } catch (error) {
       if (!controller.signal.aborted)
-        setTafsirError(
+        toast.error(
           error instanceof Error ? error.message : "تعذر تحميل التفسير"
         )
     } finally {
@@ -635,7 +558,6 @@ export function StylingEditor({ recitation }: { recitation: RecitationData }) {
   return (
     <div className="grid gap-5 lg:grid-cols-2">
       <div className="space-y-4">
-        <PresetManager recitation={recitation} />
         <section className={card}>
           <h3 className="font-semibold">النص القرآني</h3>
           <Toggle
@@ -705,12 +627,14 @@ export function StylingEditor({ recitation }: { recitation: RecitationData }) {
                         className="h-10 w-16 p-1"
                         value={text.tafsirBackgroundColor ?? "#000000"}
                         onChange={(event) =>
-                          setText({ tafsirBackgroundColor: event.target.value })
+                          setText({
+                            tafsirBackgroundColor: event.target.value,
+                          })
                         }
                       />
                     </label>
                     <Range
-                      label={`وضوح خلفية التفسير: ${text.tafsirBackgroundOpacity ?? 78}%`}
+                      label={`وضوح خلفية التفسير: ${formatNumber(text.tafsirBackgroundOpacity ?? 78)}٪`}
                       value={text.tafsirBackgroundOpacity ?? 78}
                       onChange={(tafsirBackgroundOpacity) =>
                         setText({ tafsirBackgroundOpacity })
@@ -723,11 +647,6 @@ export function StylingEditor({ recitation }: { recitation: RecitationData }) {
             {loadingTafsir && (
               <p role="status" className="text-xs">
                 جارٍ تحميل التفسير...
-              </p>
-            )}
-            {tafsirError && (
-              <p role="alert" className="text-xs text-destructive">
-                {tafsirError}
               </p>
             )}
           </div>
@@ -752,9 +671,10 @@ export function StylingEditor({ recitation }: { recitation: RecitationData }) {
                   ["scheherazade", "شهرزاد", "Scheherazade New"],
                 ] as const
               ).map(([font, label, family]) => (
-                <button
+                <Button
                   key={font}
                   type="button"
+                  variant="outline"
                   aria-pressed={text.font === font}
                   onClick={() =>
                     setText({
@@ -764,7 +684,11 @@ export function StylingEditor({ recitation }: { recitation: RecitationData }) {
                         : {}),
                     })
                   }
-                  className={`space-y-1 rounded-lg border px-3 py-3 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${text.font === font ? "border-primary bg-accent text-accent-foreground" : "border-border bg-background hover:bg-secondary"}`}
+                  className={
+                    text.font === font
+                      ? "h-auto flex-col gap-1 rounded-lg border-primary bg-accent px-3 py-3 text-center text-accent-foreground hover:bg-accent"
+                      : "h-auto flex-col gap-1 rounded-lg px-3 py-3 text-center"
+                  }
                 >
                   <span className="block text-xs font-medium">{label}</span>
                   <span
@@ -773,7 +697,7 @@ export function StylingEditor({ recitation }: { recitation: RecitationData }) {
                   >
                     بِسْمِ اللَّهِ
                   </span>
-                </button>
+                </Button>
               ))}
             </div>
             <p className="text-xs leading-5 text-muted-foreground">
@@ -824,7 +748,7 @@ export function StylingEditor({ recitation }: { recitation: RecitationData }) {
             حاليًا.
           </p>
           <Range
-            label={`حجم النص: ${text.size}`}
+            label={`حجم النص: ${formatNumber(text.size)}`}
             value={text.size}
             min={24}
             max={80}
@@ -858,7 +782,7 @@ export function StylingEditor({ recitation }: { recitation: RecitationData }) {
                 />
               </label>
               <Range
-                label={`وضوح خلفية النص: ${text.backgroundOpacity ?? 56}%`}
+                label={`وضوح خلفية النص: ${formatNumber(text.backgroundOpacity ?? 56)}٪`}
                 value={text.backgroundOpacity ?? 56}
                 onChange={(backgroundOpacity) => setText({ backgroundOpacity })}
               />

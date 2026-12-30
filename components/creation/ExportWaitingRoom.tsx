@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { BookOpen, Eye, RotateCcw, Sparkles, BookHeart } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { formatNumber } from "@/lib/format"
 import type { RecitationData } from "@/lib/creation/types"
 import CompositionPreview from "./CompositionPreview"
 import WaitingTopic from "./WaitingTopic"
@@ -28,6 +29,7 @@ export default function ExportWaitingRoom({
     remembrances[0]
   )
   const [counts, setCounts] = useState<Record<string, number>>({})
+  const [clickPulse, setClickPulse] = useState(0)
   const count = counts[dhikr] ?? 0
   const info = recitation.chapterInfo
   const place = info?.revelationPlace?.toLowerCase()
@@ -55,7 +57,7 @@ export default function ExportWaitingRoom({
         </p>
       </div>
       <div
-        className="flex flex-wrap gap-2"
+        className="grid grid-cols-2 gap-2"
         role="group"
         aria-label="أنشطة أثناء الانتظار"
       >
@@ -74,6 +76,7 @@ export default function ExportWaitingRoom({
             variant={view === key ? "default" : "outline"}
             aria-pressed={view === key}
             onClick={() => setView(key)}
+            className="h-auto min-h-10 min-w-0 px-2 text-center leading-5 whitespace-normal"
           >
             <Icon aria-hidden="true" className="size-4" />
             {label}
@@ -98,40 +101,42 @@ export default function ExportWaitingRoom({
                 variant={dhikr === item ? "secondary" : "ghost"}
                 aria-pressed={dhikr === item}
                 onClick={() => setDhikr(item)}
-                className="h-auto px-3 py-2 font-normal whitespace-normal transition-colors duration-200 motion-reduce:transition-none"
+                className="h-auto px-3 py-2 font-normal whitespace-normal transition-colors duration-200"
               >
                 {item}
               </Button>
             ))}
           </div>
-          <button
+          <Button
             type="button"
-            aria-label={`${dhikr}، العدد ${count}، اضغط للتسبيح`}
-            onClick={() =>
+            variant="outline"
+            aria-label={`${dhikr}، العدد ${formatNumber(count)}، اضغط للتسبيح`}
+            onClick={() => {
               setCounts((previous) => ({
                 ...previous,
                 [dhikr]: (previous[dhikr] ?? 0) + 1,
               }))
-            }
-            className="group relative mx-auto flex size-40 touch-manipulation flex-col items-center justify-center gap-2 rounded-full border border-primary/30 bg-card text-primary shadow-sm transition-[transform,background-color,border-color] duration-200 ease-out select-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring active:scale-[0.96] active:border-primary/60 motion-reduce:transition-none motion-reduce:active:scale-100"
+              setClickPulse((previous) => previous + 1)
+            }}
+            className="group relative mx-auto flex h-40 w-40 touch-manipulation flex-col items-center justify-center gap-2 rounded-full border-primary/30 bg-card p-0 text-primary shadow-sm hover:bg-accent active:scale-[0.96] active:border-primary/60"
           >
             <span
+              key={clickPulse}
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 rounded-full opacity-0 shadow-[0_0_28px_6px] shadow-primary/25 transition-opacity duration-250 ease-out group-active:opacity-100 motion-reduce:transition-none"
+              className={`pointer-events-none absolute inset-0 rounded-full opacity-0 shadow-[0_0_28px_6px] shadow-primary/30 ${clickPulse > 0 ? "wird-tasbeeh-pulse" : ""}`}
             />
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-2 rounded-full border border-primary/10 transition-[transform,opacity] duration-250 ease-out group-active:scale-95 group-active:opacity-60 motion-reduce:transition-none motion-reduce:group-active:scale-100"
+              className="pointer-events-none absolute inset-2 rounded-full border border-primary/10 transition-[transform,opacity] duration-200 ease-out group-active:scale-95 group-active:opacity-60"
             />
             <span
               dir="ltr"
-              className="text-[2.75rem] leading-none font-medium tabular-nums transition-transform duration-200 ease-out group-active:scale-95 motion-reduce:transition-none motion-reduce:group-active:scale-100"
-              style={{ fontFamily: '"IBM Plex Sans Arabic", sans-serif' }}
+              className="font-sans text-[2.75rem] leading-none font-medium tabular-nums transition-transform duration-200 ease-out group-active:scale-95"
             >
-              {new Intl.NumberFormat("ar-EG").format(count)}
+              {formatNumber(count)}
             </span>
             <span className="text-xs">اضغط للتسبيح</span>
-          </button>
+          </Button>
           <div className="flex items-center justify-center gap-3">
             <span className="text-xs text-muted-foreground">
               العدد محفوظ طوال الانتظار
@@ -165,14 +170,14 @@ export default function ExportWaitingRoom({
             <div>
               <dt className="text-muted-foreground">ترتيب السورة</dt>
               <dd className="mt-1 font-semibold">
-                {new Intl.NumberFormat("ar-EG").format(recitation.chapterId)}
+                {formatNumber(recitation.chapterId)}
               </dd>
             </div>
             {info?.versesCount != null && (
               <div>
                 <dt className="text-muted-foreground">عدد الآيات</dt>
                 <dd className="mt-1 font-semibold">
-                  {new Intl.NumberFormat("ar-EG").format(info.versesCount)}
+                  {formatNumber(info.versesCount)}
                 </dd>
               </div>
             )}
@@ -186,7 +191,7 @@ export default function ExportWaitingRoom({
               <div>
                 <dt className="text-muted-foreground">ترتيب النزول</dt>
                 <dd className="mt-1 font-semibold">
-                  {new Intl.NumberFormat("ar-EG").format(info.revelationOrder)}
+                  {formatNumber(info.revelationOrder)}
                 </dd>
               </div>
             )}

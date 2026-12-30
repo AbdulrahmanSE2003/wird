@@ -1,5 +1,9 @@
 import { create } from "zustand"
-import { persist } from "zustand/middleware"
+import {
+  createJSONStorage,
+  persist,
+  type StateStorage,
+} from "zustand/middleware"
 import {
   getAsset,
   LOCAL_IMAGE_ID,
@@ -18,6 +22,60 @@ export type Selection = {
   chapterId: string
   from: number
   to: number
+}
+
+/** Saved project progress expires two hours after the last edit. */
+export const PROGRESS_TTL_MS = 2 * 60 * 60 * 1000
+
+type StorageLike = Pick<Storage, "getItem" | "setItem" | "removeItem">
+
+/**
+ * Adds a sliding expiry to the persisted progress only.
+ * Saved style presets use a separate key and never expire.
+ */
+export function createExpiringStateStorage(
+  storage: StorageLike,
+  ttlMs = PROGRESS_TTL_MS,
+  now: () => number = Date.now
+): StateStorage {
+  return {
+    getItem(name) {
+      const value = storage.getItem(name)
+      if (!value) return null
+      try {
+        const parsed = JSON.parse(value) as { expiresAt?: unknown }
+        if (
+          typeof parsed?.expiresAt === "number" &&
+          parsed.expiresAt <= now()
+        ) {
+          storage.removeItem(name)
+          return null
+        }
+      } catch {
+        // Ignore malformed values here and let persist validate them.
+      }
+      return value
+    },
+    setItem(name, value) {
+      try {
+        const parsed = JSON.parse(value) as Record<string, unknown>
+        const timestamp = now()
+        storage.setItem(
+          name,
+          JSON.stringify({
+            ...parsed,
+            savedAt: timestamp,
+            expiresAt: timestamp + ttlMs,
+          })
+        )
+      } catch {
+        storage.setItem(name, value)
+      }
+    },
+    removeItem(name) {
+      storage.removeItem(name)
+    },
+  }
 }
 type Progress = {
   selection: Selection | null
@@ -114,6 +172,9 @@ export const useProgressStore = create<Progress>()(
     }),
     {
       name: "wird-progress-v1",
+      storage: createJSONStorage(() =>
+        createExpiringStateStorage(window.localStorage)
+      ),
       skipHydration: true,
       partialize: (state) => ({
         selection: state.selection,

@@ -1,5 +1,7 @@
 import { Suspense } from "react"
 import { Separator } from "@/components/ui/separator"
+import { AlertToast } from "@/components/shared/alert-toast"
+import { formatNumber } from "@/lib/format"
 import MenuSkeleton from "@/components/shared/MenuSkeleton"
 import { getChapters, getReciters, getVerseTimings } from "@/lib/quran/server-queries"
 import { resolveWithFallback } from "@/lib/quran/resolve-with-fallback"
@@ -43,20 +45,26 @@ export async function ReciterSetup({
       <div className="flex-between">
         <div className="flex-col">
           <span className="text-lg font-semibold">اختر التلاوة</span>
-          <p className="paragraph">الخطوة 1 من 4 القارئ والسورة والآيات</p>
+          <p className="paragraph">
+            الخطوة {formatNumber(1)} من {formatNumber(4)} — القارئ والسورة
+            والآيات
+          </p>
         </div>
       </div>
 
       <Separator className="h-4" />
 
       {recitersError || chaptersError ? (
-        <div
-          role="alert"
-          className="rounded border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive"
-        >
-          تعذر تحميل البيانات. تحقق من اتصال الإنترنت وأعد تحميل الصفحة.
-          <SetupRetry />
-        </div>
+        <>
+          <AlertToast
+            message="تعذر تحميل بيانات التلاوات. تحقق من اتصال الإنترنت وأعد تحميل الصفحة."
+            variant="error"
+          />
+          <div className="rounded border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive">
+            تعذر تحميل البيانات. تحقق من اتصال الإنترنت وأعد تحميل الصفحة.
+            <SetupRetry />
+          </div>
+        </>
       ) : null}
 
       {!recitersError && (

@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
       () => sql`
       SELECT id, category, title, body, explanation, attribution, grade, reference,
              source_name AS "sourceName", source_url AS "sourceUrl"
-      FROM wird.waiting_topics WHERE id <> ${previous}
+      FROM wird.waiting_topics WHERE is_active = true AND id <> ${previous}
       ORDER BY random() LIMIT 1
     `
     )

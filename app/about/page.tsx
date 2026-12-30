@@ -1,78 +1,165 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { ArrowLeft, MonitorSmartphone } from "lucide-react"
+import {
+  ArrowLeft,
+  BookOpenText,
+  HeartHandshake,
+  MonitorSmartphone,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react"
+import { PageHero } from "@/components/site/page-hero"
+import { Button } from "@/components/ui/button"
+import { pageMetadata } from "@/lib/seo"
 
-export const metadata: Metadata = {
-  title: "عن المنصة — وِرْد",
+export const metadata: Metadata = pageMetadata({
+  title: "عن المنصة",
   description:
-    "وِرْد أداة ويب عربية صُممت لتيسير إعداد مقاطع التلاوة القرآنية القصيرة بوقار وبساطة، بعيداً عن تعقيد برامج المونتاج.",
-}
+    "تعرّف على وِرْد: أداة ويب عربية مجانية لإنشاء مقاطع تلاوة قرآنية قصيرة بجودة عالية، بمعالجة محلية داخل المتصفح ودون الحاجة إلى حساب.",
+  path: "/about",
+})
+
+const values = [
+  {
+    icon: Sparkles,
+    title: "رسالتنا",
+    body: "تمكين كل من يرغب في نشر آيات القرآن الكريم بصيغة ريلز أو تيك توك أو شورتس من إخراج مقطع هادئ ومتقن في دقائق معدودة، دون تعقيد برامج المونتاج.",
+  },
+  {
+    icon: HeartHandshake,
+    title: "مجاني بالكامل",
+    body: "يمكنك إنشاء المقاطع وتنزيلها بصيغة MP4 مجانًا دون اشتراك أو حساب، مع حرية إظهار العلامة المائية أو إخفائها.",
+  },
+  {
+    icon: ShieldCheck,
+    title: "الخصوصية أولًا",
+    body: "لا نحتفظ بمشاريعك على الخادم. تُحفظ اختياراتك مؤقتًا في متصفحك لمدة ساعتين من آخر تعديل، ويُجهَّز الفيديو ويُصدَّر على جهازك مباشرة.",
+  },
+  {
+    icon: MonitorSmartphone,
+    title: "تجربة عربية متقنة",
+    body: "واجهة كاملة من اليمين إلى اليسار، بخطوط قرآنية واضحة وأدوات مدروسة تجعل العمل مريحًا على الهاتف والحاسوب.",
+  },
+]
 
 export default function AboutPage() {
   return (
-    <div className="flex min-h-screen flex-col bg-surface text-on-surface">
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-6 py-10 sm:py-12">
-        <div className="flex flex-col gap-3">
-          <h1 className="text-[28px] leading-[38px] font-semibold text-on-surface sm:text-[32px] sm:leading-[42px]">
-            عن المنصة
-          </h1>
-          <p className="max-w-[42rem] text-[16px] leading-[26px] text-pretty text-on-surface-variant">
-            وِرْد أداة ويب عربية صُممت لتيسير إعداد مقاطع التلاوة القرآنية القصيرة
-            بوقار وبساطة، بعيداً عن تعقيد برامج المونتاج.
-          </p>
-        </div>
+    <>
+      <main id="main-content" className="flex-1">
+        <PageHero
+          eyebrow="عن وِرْد"
+          title="أداة عربية لتيسير نشر آيات الله بجمال وإتقان"
+          description="وِرْد منصة ويب عربية صُممت لتيسير إعداد مقاطع التلاوة القرآنية القصيرة بوقار وبساطة، بعيدًا عن تعقيد برامج المونتاج، وبتجربة تحترم وقتك وخصوصيتك."
+        />
 
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-          <article className="flex flex-col gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest p-6">
-            <h2 className="text-[18px] leading-[26px] font-semibold text-on-surface">
-              رسالتنا
+        <section
+          aria-labelledby="values-title"
+          className="mx-auto max-w-6xl px-5 py-14 sm:px-8 lg:py-20"
+        >
+          <div className="max-w-2xl">
+            <p className="text-xs font-semibold text-primary">قيمنا ومبادئنا</p>
+            <h2
+              id="values-title"
+              className="mt-2 text-2xl font-bold sm:text-3xl"
+            >
+              لماذا وِرْد؟
             </h2>
-            <p className="text-[14px] leading-[22px] text-pretty text-on-surface-variant">
-              نهدف إلى تمكين كل من يرغب في نشر آيات القرآن الكريم بصيغة ريلز أو
-              تيك توك أو شورتس من إخراج مقطع هادئ ومتقن في دقائق معدودة.
-            </p>
-          </article>
-
-          <article className="flex flex-col gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest p-6">
-            <h2 className="text-[18px] leading-[26px] font-semibold text-on-surface">
-              مجاني بالكامل
-            </h2>
-            <p className="text-[14px] leading-[22px] text-pretty text-on-surface-variant">
-              يمكنك إنشاء المقاطع وتنزيلها بصيغة MP4 مجاناً دون الحاجة إلى إنشاء
-              حساب أو اشتراك، مع حرية إزالة العلامة المائية.
-            </p>
-          </article>
-        </div>
-
-        <article className="flex items-start gap-4 rounded-lg border border-outline-variant bg-surface-container-low p-6">
-          <span
-            className="mt-0.5 flex size-6 shrink-0 items-center justify-center text-primary"
-            aria-hidden="true"
-          >
-            <MonitorSmartphone className="size-6" />
-          </span>
-          <div className="flex flex-col gap-1.5">
-            <h2 className="text-[16px] leading-6 font-semibold text-on-surface">
-              المعالجة والتصدير على جهازك
-            </h2>
-            <p className="text-[14px] leading-[22px] text-pretty text-on-surface-variant">
-              تتم عملية تحرير المقطع ودمج الصوت والآيات وتصدير الفيديو مباشرة
-              داخل متصفحك وعلى جهازك، وقد يستغرق ذلك عدة دقائق حسب جهازك وطول
-              المقطع.
-            </p>
           </div>
-        </article>
+          <div className="mt-8 grid gap-4 sm:grid-cols-2">
+            {values.map((item) => {
+              const Icon = item.icon
+              return (
+                <article
+                  key={item.title}
+                  className="rounded-2xl border border-outline-variant bg-card p-6 shadow-[0_18px_40px_-36px_rgba(43,39,32,0.5)]"
+                >
+                  <span className="mb-4 flex size-10 items-center justify-center rounded-xl bg-primary-container text-primary">
+                    <Icon className="size-5" aria-hidden="true" />
+                  </span>
+                  <h3 className="text-lg font-semibold">{item.title}</h3>
+                  <p className="mt-2 text-sm leading-7 text-on-surface-variant">
+                    {item.body}
+                  </p>
+                </article>
+              )
+            })}
+          </div>
+        </section>
 
-        <div className="pt-2">
-          <Link
-            href="/create/recitation"
-            className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-primary px-6 py-3.5 text-[14px] leading-5 font-semibold text-primary-foreground transition-opacity duration-200 ease-out hover:opacity-95 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none motion-reduce:transition-none sm:w-auto sm:py-3"
-          >
-            <span>ابدأ إنشاء فيديو</span>
-            <ArrowLeft className="size-[18px]" aria-hidden="true" />
-          </Link>
-        </div>
+        <section className="border-y border-outline-variant bg-surface-container-low">
+          <div className="mx-auto grid max-w-6xl gap-8 px-5 py-14 sm:px-8 lg:grid-cols-[1.1fr_0.9fr] lg:py-20">
+            <div>
+              <p className="inline-flex items-center gap-2 text-xs font-semibold text-primary">
+                <BookOpenText className="size-4" aria-hidden="true" />
+                كيف نعمل؟
+              </p>
+              <h2 className="mt-2 text-2xl font-bold sm:text-3xl">
+                شفافية في البيانات والمعالجة
+              </h2>
+              <div className="mt-5 space-y-4 text-sm leading-8 text-on-surface-variant">
+                <p>
+                  تعتمد المنصة على متصفحك في تجهيز المقطع: تُحمَّل التلاوة والخلفية
+                  عند اختيارهما، ثم يدمج المتصفح الصوت والنص والفيديو ويصدّر
+                  النتيجة بصيغة MP4. لذلك تختلف مدة التصدير حسب جهازك وطول
+                  التلاوة.
+                </p>
+                <p>
+                  نصوص الآيات والتلاوات والتفسير تُجلب عبر خدمات{" "}
+                  <a
+                    href="https://quran.foundation"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold text-primary underline-offset-4 hover:underline"
+                  >
+                    Quran Foundation
+                  </a>{" "}
+                  وتعرض دون تعديل على نص المصحف، مع الإشارة إلى المصدر بوضوح
+                  داخل الواجهة. أما مكتبة الخلفيات فتدار بعناية لتناسب الأجواء
+                  الهادئة للمقاطع القرآنية.
+                </p>
+                <p>
+                  وِرْد أداة مستقلة لا تنسب لنفسها ملكية النصوص أو التسجيلات،
+                  ونرحب بملاحظاتكم التي تساعدنا على تحسين التجربة باستمرار.
+                </p>
+              </div>
+            </div>
+
+            <aside className="rounded-2xl border border-outline-variant bg-card p-6">
+              <h3 className="text-base font-semibold">في سطور</h3>
+              <dl className="mt-4 space-y-4 text-sm">
+                {[
+                  ["نوع الخدمة", "أداة ويب مجانية لإنشاء مقاطع قرآنية"],
+                  ["بدون حساب", "نعم، لا يتطلب تسجيلًا"],
+                  ["أقصى مدة للمقطع", "١٥٠ ثانية"],
+                  ["أبعاد التصدير", "9:16 • 1:1 • 16:9"],
+                  ["المعالجة", "داخل متصفح المستخدم"],
+                  ["صيغة الفيديو", "MP4"],
+                ].map(([term, value]) => (
+                  <div
+                    key={term}
+                    className="flex items-start justify-between gap-4 border-b border-outline-variant pb-3 last:border-b-0 last:pb-0"
+                  >
+                    <dt className="text-muted-foreground">{term}</dt>
+                    <dd className="text-end font-medium text-on-surface">
+                      {value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              <Button
+                asChild
+                size="xl"
+                className="mt-6 h-auto w-full gap-2 rounded-xl px-5 py-3"
+              >
+                <Link href="/create/recitation">
+                  ابدأ إنشاء فيديو
+                  <ArrowLeft className="size-4" aria-hidden="true" />
+                </Link>
+              </Button>
+            </aside>
+          </div>
+        </section>
       </main>
-    </div>
+    </>
   )
 }

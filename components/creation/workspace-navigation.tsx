@@ -4,6 +4,7 @@ import Link from "next/link"
 import { usePathname, useSearchParams } from "next/navigation"
 import { ArrowLeft, ArrowRight, Check, LockKeyhole } from "lucide-react"
 import { useProgressStore } from "@/lib/store/progress"
+import { formatPaddedNumber } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 
@@ -68,7 +69,7 @@ export function CreationSteps() {
                 {complete ? (
                   <Check className="size-4" />
                 ) : (
-                  String(i + 1).padStart(2, "0")
+                  formatPaddedNumber(i + 1, 2)
                 )}
               </span>
               <span className="min-w-0">
@@ -132,8 +133,11 @@ export function CreationNavigation() {
           </Link>
         </Button>
       ) : (
-        <span className="text-xs text-muted-foreground">
-          اختياراتك محفوظة على هذا الجهاز
+        <span
+          className="text-xs text-muted-foreground"
+          title="تُمسح الاختيارات تلقائيًا بعد ساعتين من آخر تعديل"
+        >
+          اختياراتك محفوظة مؤقتًا على الجهاز
         </span>
       )}
       {index < steps.length - 1 &&
@@ -145,10 +149,7 @@ export function CreationNavigation() {
           </Button>
         ) : (
           <div className="text-left">
-            <Button
-              disabled
-              className="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground opacity-50"
-            >
+            <Button disabled size="xl" className="gap-2">
               <LockKeyhole className="size-4" /> المتابعة
             </Button>
             <p className="mt-1 text-xs text-muted-foreground">
