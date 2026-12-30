@@ -88,10 +88,10 @@ export function Footer({ settings }: { settings: SiteSettings }) {
                   <a
                     href={`mailto:${settings.contactEmail}`}
                     className="inline-flex items-center gap-2 transition-colors hover:text-primary"
-                    dir="ltr"
+                    dir="rtl"
                   >
                     <Mail className="size-4 shrink-0" aria-hidden="true" />
-                    {settings.contactEmail}
+                    <bdi dir="ltr">{settings.contactEmail}</bdi>
                   </a>
                 </li>
               ) : null}
@@ -100,10 +100,10 @@ export function Footer({ settings }: { settings: SiteSettings }) {
                   <a
                     href={`tel:${settings.contactPhone.replace(/\s+/g, "")}`}
                     className="inline-flex items-center gap-2 transition-colors hover:text-primary"
-                    dir="ltr"
+                    dir="rtl"
                   >
-                    {settings.contactPhone}
                     <Phone className="size-4 shrink-0" aria-hidden="true" />
+                    <bdi dir="ltr">{settings.contactPhone}</bdi>
                   </a>
                 </li>
               ) : null}
@@ -114,6 +114,7 @@ export function Footer({ settings }: { settings: SiteSettings }) {
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-2 transition-colors hover:text-primary"
+                    dir="rtl"
                   >
                     <MessageCircle
                       className="size-4 shrink-0"
