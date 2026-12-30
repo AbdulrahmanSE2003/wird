@@ -142,10 +142,7 @@ export default async function AdminOverviewPage() {
 
       {!data ? (
         <Card className="gap-0 rounded-2xl border-destructive/30 py-5 ring-0">
-          <CardContent
-            role="alert"
-            className="px-5 text-sm leading-7"
-          >
+          <CardContent role="alert" className="px-5 text-sm leading-7">
             تعذر الاتصال بقاعدة البيانات. تأكد من إعداد{" "}
             <code dir="ltr">DATABASE_URL</code> وتشغيل الترحيلات.
           </CardContent>
@@ -190,7 +187,7 @@ export default async function AdminOverviewPage() {
           </section>
 
           <div className="grid gap-6 lg:grid-cols-3">
-            <Card className="flex h-[24rem] flex-col gap-0 overflow-hidden rounded-2xl border border-outline-variant py-0 shadow-none ring-0 lg:col-span-2">
+            <Card className="flex h-152 flex-col gap-0 overflow-hidden rounded-2xl border border-outline-variant py-0 shadow-none ring-0 lg:col-span-2">
               <div className="flex shrink-0 items-center justify-between gap-3 border-b border-outline-variant px-5 py-4">
                 <div>
                   <h2 className="font-semibold">آخر الموضوعات المضافة</h2>
@@ -269,14 +266,19 @@ export default async function AdminOverviewPage() {
 
               <Card className="gap-0 rounded-2xl border border-outline-variant p-5 shadow-none ring-0">
                 <h2 className="mb-3 flex items-center gap-2 font-semibold">
-                  <RefreshCw className="size-4 text-primary" aria-hidden="true" />
+                  <RefreshCw
+                    className="size-4 text-primary"
+                    aria-hidden="true"
+                  />
                   حالة مزامنة القرآن
                 </h2>
                 {data.sync ? (
                   <div className="space-y-2 text-xs leading-6 text-muted-foreground">
                     <p className="flex items-center gap-2">
                       <Badge
-                        variant={data.sync.isStale ? "destructive" : "secondary"}
+                        variant={
+                          data.sync.isStale ? "destructive" : "secondary"
+                        }
                       >
                         {data.sync.isStale ? "تحتاج تحديث" : "حديثة"}
                       </Badge>
@@ -306,7 +308,10 @@ export default async function AdminOverviewPage() {
 
               <Card className="gap-0 rounded-2xl border border-primary/25 bg-primary-container/50 p-5 shadow-none ring-0">
                 <h2 className="flex items-center gap-2 text-sm font-semibold">
-                  <ShieldCheck className="size-4 text-primary" aria-hidden="true" />
+                  <ShieldCheck
+                    className="size-4 text-primary"
+                    aria-hidden="true"
+                  />
                   حماية اللوحة
                 </h2>
                 <ul className="mt-2 space-y-1.5 text-xs leading-6 text-on-surface-variant">

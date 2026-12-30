@@ -341,7 +341,7 @@ export default async function Page() {
               return (
                 <article
                   key={step.title}
-                  className="relative flex h-full flex-col gap-3 rounded-2xl border border-outline-variant bg-card p-6 shadow-[0_18px_40px_-34px_rgba(43,39,32,0.5)] transition-[border-color,transform] hover:-translate-y-0.5 hover:border-primary/40 motion-reduce:transform-none"
+                  className="relative flex h-full flex-col gap-3 rounded-2xl border border-outline-variant bg-card p-6 shadow-[0_18px_40px_-34px_rgba(43,39,32,0.5)] transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 motion-reduce:transform-none"
                 >
                   <div className="flex items-center justify-between">
                     <span className="flex size-11 items-center justify-center rounded-xl bg-primary-container text-primary">
@@ -391,7 +391,7 @@ export default async function Page() {
                 return (
                   <article
                     key={feature.title}
-                    className="rounded-2xl border border-outline-variant bg-card p-6 transition-[border-color,box-shadow] hover:border-primary/40 hover:shadow-[0_20px_45px_-35px_rgba(43,39,32,0.55)]"
+                    className="rounded-2xl border border-outline-variant bg-card p-6 transition-[border-color,box-shadow] duration-300 hover:border-primary/40 hover:shadow-[0_20px_45px_-35px_rgba(43,39,32,0.55)]"
                   >
                     <span className="mb-4 flex size-10 items-center justify-center rounded-xl bg-primary-container text-primary">
                       <Icon className="size-5" aria-hidden="true" />
@@ -441,7 +441,7 @@ export default async function Page() {
                     alt=""
                     fill
                     sizes="(max-width: 640px) 90vw, 30vw"
-                    className="object-cover opacity-80 transition-transform duration-200 ease-out group-hover:scale-105"
+                    className="object-cover opacity-80 transition-transform duration-500 ease-out group-hover:scale-105"
                   />
                   <div
                     aria-hidden="true"
